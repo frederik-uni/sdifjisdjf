@@ -108,8 +108,13 @@ jobs:
       - name: Compile x64 Release DLL
         shell: pwsh
         run: |
-          cmake --build --preset release --parallel 2
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build --preset release --parallel 2 2>&1 | Tee-Object -FilePath build.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Write-Host "`n===== UNIQUE ERRORS ====="
+            Select-String -Path build.log -Pattern '(error|warning) [A-Z]+[0-9]+' | ForEach-Object { $_.Line.Trim() -replace ' \[[^\]]*\]$', '' } | Select-Object -Unique
+            exit $code
+          }
       - name: Install using CMake
         shell: pwsh
         run: |

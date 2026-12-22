@@ -9,6 +9,7 @@ Fixes
 - GPU perception failed on antialiased canvases and silently used the slow CPU path. `ci/test_gpu.py` now passes in Chrome and runs in CI.
 - Windows CI uses vcpkg 2026.10.16 for build scripts, because the old one requests MSYS2 packages that no longer exist. Library versions are unchanged.
 - Removed shadowed variables and declared intended deprecated calls, which `/W4 /WX` would reject.
+- Media Foundation files build without the precompiled header, which removed types they need. Windows CI ends with a short error list.
 
 Added
 - GPU motion estimation, motion-compensated frame interpolation, and movement correction using native depth.

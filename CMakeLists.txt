@@ -19,6 +19,12 @@ include(plugintarget)
 include(pluginpackage)
 include("${PROJECT_SOURCE_DIR}/local.cmake" OPTIONAL)
 
+# These need Windows definitions that PCH.h removes; see src/MediaFoundation.h.
+set_source_files_properties(
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/MediaFoundationEncoder.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/EncoderCapabilities.cpp"
+    PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+
 ######## dependencies
 target_link_libraries(${PROJECT_NAME} PRIVATE ws2_32 d3d11 dxgi bcrypt shell32 ole32 mfuuid mfplat mf strmiids)
 

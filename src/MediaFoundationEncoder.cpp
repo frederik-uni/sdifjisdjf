@@ -1,17 +1,18 @@
+#include "MediaFoundation.h"
 #include "VideoEncoder.h"
 #include "Nv12.h"
 #include "StreamLimits.h"
-#include <algorithm>
-#include <Windows.h>
-#include <mfapi.h>
-#include <mferror.h>
-#include <mfidl.h>
-#include <mftransform.h>
-#include <codecapi.h>
 #include <wrl/client.h>
+#include <algorithm>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <initializer_list>
+#include <memory>
 #include <stdexcept>
 #include <thread>
+#include <utility>
+#include <vector>
 namespace phonevideo {
 namespace {
 using Microsoft::WRL::ComPtr;

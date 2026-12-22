@@ -1,8 +1,5 @@
+#include "MediaFoundation.h"
 #include "EncoderCapabilities.h"
-#include <Windows.h>
-#include <mfapi.h>
-#include <mfidl.h>
-#include <mftransform.h>
 #include <string>
 namespace phonevideo {
 std::string encoderCapabilities(const std::string& active){
