@@ -11,6 +11,10 @@ Fixes
 - Skyrim undid **Apply resolution** when it quit. The applied size is now written again on exit.
 - The phone says what it is waiting for instead of showing a black screen, and a size mismatch names both sizes.
 
+Changed
+- New controller page: it shows the one next step with one button, and sorts every setting into eight sections with plain names and short explanations.
+- New start screen on the phone. **Enable headset** is now **Enter headset view**.
+
 Added
 - Lens distortion and color fringing measured from a photo of the lens grid, one lens at a time.
 - Spotlights aimed at the player, and sun direction.

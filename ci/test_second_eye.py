@@ -32,5 +32,5 @@ function = re.search(r'function waitingText\(.*\}\n', phone)[0]
 cases = [[0, False, ''], [1, False, 'The game renders 1470x956'], [1, True, ''], [2, False, ''], [0, True, '']]
 out = json.loads(subprocess.run(['node', '-e', function + f'console.log(JSON.stringify({json.dumps(cases)}.map(c=>waitingText(...c))))'],
                                 check=True, capture_output=True, text=True).stdout)
-assert 'Start headset' in out[0] and '1470x956' in out[1] and out[2:] == ['', '', ''], out
+assert 'Start stream' in out[0] and '1470x956' in out[1] and out[2:] == ['', '', ''], out
 print('Second eye, focus, resolution and waiting message checks passed')
