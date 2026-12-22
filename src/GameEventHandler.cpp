@@ -12,6 +12,8 @@
 #define M_PI 3.1415926535897932384626433832795f
 static bool patched = false;
 std::atomic<int32_t> in_draw_call = 0;
+// Set during the second eye's pass, which the game presents itself.
+std::atomic<bool> in_second_eye = false;
 namespace plugin {
     auto orig_SetFrameBufferMatricesHook = (void (*)(void *t, uint64_t arg2)) nullptr;
     DirectX::XMMATRIX viewcache;
@@ -218,6 +220,9 @@ namespace plugin {
                     RE::BSGraphics::Renderer::GetSingleton()->GetCurrentRenderWindow()->swapChain->Present(
                         nativephone::independentTiming() ? 0 : RE::BSGraphics::Renderer::GetSingleton()->GetRuntimeData().presentInterval, 0);
                 } else {
+                    // The game presents this eye, so take it just before. The result only concerns our own Present.
+                    if (in_second_eye.load())
+                        nativephone::capture(RE::BSGraphics::Renderer::GetSingleton()->GetCurrentRenderWindow()->swapChain, renderLeft, pairHead);
                     orig_SceneUpdate(a);
                 }
                 {
@@ -285,6 +290,9 @@ namespace plugin {
                     RE::BSGraphics::Renderer::GetSingleton()->GetCurrentRenderWindow()->swapChain->Present(
                         nativephone::independentTiming() ? 0 : RE::BSGraphics::Renderer::GetSingleton()->GetRuntimeData().presentInterval, 0);
                 } else {
+                    // The game presents this eye, so take it just before. The result only concerns our own Present.
+                    if (in_second_eye.load())
+                        nativephone::capture(RE::BSGraphics::Renderer::GetSingleton()->GetCurrentRenderWindow()->swapChain, renderLeft, pairHead);
                     orig_SceneUpdate(a);
                 }         
                 
@@ -371,7 +379,9 @@ namespace plugin {
                 renderLeft = !renderLeft;
                 in_draw_call.store(0);
                 //REL::safe_write(SceneGraphCall, original_scenegraph_call, 5);
+                in_second_eye.store(true);
                 orig_DrawCallHook(t, mode);
+                in_second_eye.store(false);
                 
                 {
                     std::scoped_lock l(garbage_mutex);
@@ -579,6 +589,10 @@ namespace plugin {
         }
         worldsignals::install();
         nativephone::start();
+        // Otherwise the game stops drawing as soon as another window, such as the controller page, has focus.
+        if (nativephone::running())
+            if (auto* ini = RE::INISettingCollection::GetSingleton())
+                if (auto* setting = ini->GetSetting("bAlwaysActive:General")) setting->data.b = true;
         firstperson::onDataLoaded();
         logger::info("onDataLoaded()");
     }

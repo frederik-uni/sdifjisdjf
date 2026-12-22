@@ -5,6 +5,12 @@ For current work, use [BACKLOG.json](BACKLOG.json); for verification status, see
 [Version notes](#version-notes) · [Historical roadmap](#historical-roadmap) · [Former README release guide](#former-readme-release-guide)
 
 ## v128
+Fixes
+- The second eye was never captured, so no stereo frame reached the phone.
+- Skyrim stopped drawing when the controller page had focus. It keeps running while the phone server is on.
+- Skyrim undid **Apply resolution** when it quit. The applied size is now written again on exit.
+- The phone says what it is waiting for instead of showing a black screen, and a size mismatch names both sizes.
+
 Added
 - Lens distortion and color fringing measured from a photo of the lens grid, one lens at a time.
 - Spotlights aimed at the player, and sun direction.

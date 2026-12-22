@@ -7,6 +7,7 @@ namespace plugin {
 
     void Hooks::quitGame() {
         nativephone::stop();
+        nativephone::saveOnQuit();
         logger::info("Game quitting");
     }
 }  // namespace plugin

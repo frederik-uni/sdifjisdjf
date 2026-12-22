@@ -691,6 +691,9 @@ function depthVisualize(samples,n,f,reversed,linear,mode,strength,cutoff=.25){
  return out;
 }
 const remotePanel=document.createElement('section');roleBar.append(remotePanel);
+const waitingNote=document.createElement('p');waitingNote.id='waitingNote';waitingNote.style.cssText='display:none;position:fixed;inset:0;margin:0;align-items:center;justify-content:center;text-align:center;padding:24px;background:#000;color:#aaa;font-size:20px';document.body.append(waitingNote);
+function waitingText(mode,streaming,reason){if(streaming||mode===2)return '';if(mode!==1)return 'Ready. Press "Start headset" on the controller page.';return 'Starting… '+(reason||'');}
+function showWaiting(){const text=headsetArmed?waitingText(remoteMode,active,el('status').textContent):'';waitingNote.textContent=text;waitingNote.style.display=text?'flex':'none';}
 const remoteStatus=document.createElement('p'),connectionStatus=document.createElement('p'),actionStatus=document.createElement('p');remotePanel.append(remoteStatus,connectionStatus,actionStatus);
 function remoteButton(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=async()=>{try{await fn();}catch(e){actionStatus.textContent=explainFailure(e);}};remotePanel.append(b);return b;}
 async function setRemoteMode(mode){if(!validRemoteMode(mode))throw Error('Invalid mode');pending=true;await syncShared();if(pending||!sharedReady)throw Error('Settings not synchronized; retry');await remotePost('/remote-mode','&mode='+mode);}
@@ -704,7 +707,7 @@ async function pollRemote(){if(remoteBusy)return;remoteBusy=true;try{
  
  if(remoteMode!==1&&active){localStop();}
  if(remoteMode===2){cal.onclick();}else if(remoteMode===1&&!active&&!busy&&(!wanted||el('reconnect').checked)&&performance.now()-lastRemoteStart>=recoveryDelay(recoveryAttempts)){lastRemoteStart=performance.now();recoveryAttempts++;go.onclick();}else if(remoteMode===0&&!active){view.style.display='none';}
- }catch(e){connectionStatus.textContent=explainFailure(e);}finally{remoteBusy=false;}}
+ }catch(e){connectionStatus.textContent=explainFailure(e);}finally{remoteBusy=false;if(role==='headset')showWaiting();}}
 if(role==='controller'){
  document.body.classList.add('controller');
  const preview=document.createElement('fieldset');preview.innerHTML='<legend>Raw stereo preview (optional, 1 Hz)</legend><label><input type="checkbox" id="controllerPreview"> Enable preview</label><p id="previewStatus">Disabled</p><img id="previewImage" style="max-width:100%;display:none">';roleBar.append(preview);let previewBusy=false,previewURL=null;setInterval(async()=>{const image=el('previewImage');if(!el('controllerPreview').checked||document.hidden){image.style.display='none';image.removeAttribute('src');if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;return;}if(previewBusy)return;previewBusy=true;try{let r=await api('/preview');if(!r.ok)throw Error('No active stereo pair');let blob=await r.blob();if(!el('controllerPreview').checked||document.hidden)return;let url=URL.createObjectURL(blob);if(previewURL)URL.revokeObjectURL(previewURL);previewURL=url;image.src=url;image.style.display='block';el('previewStatus').textContent='Raw stereo pair; no headset optical processing';}catch(e){image.style.display='none';el('previewStatus').textContent=e.message;}finally{previewBusy=false;}},1000);
@@ -1497,6 +1500,26 @@ void applyPrefs(unsigned w,unsigned h,unsigned effects=0,unsigned independent=0)
         logger::info("PhoneVR saved requested resolution {}x{}; restart Skyrim",w,h);
     }catch(...){std::error_code ec;std::filesystem::remove(temp,ec);throw;}
 }
+// Skyrim writes its own preferences when it quits, which would undo a resolution applied while it ran.
+struct PendingPrefs { std::mutex lock; unsigned w=0,h=0,effects=0,independent=0; };
+PendingPrefs& pendingPrefs(){static PendingPrefs p;return p;}
+void keepPrefsOnQuit() noexcept {
+    try{
+        auto& p=pendingPrefs();std::lock_guard l(p.lock);if(!p.w)return;
+        // Memory for a save that is still to come, the file for one that already happened.
+        if(auto* prefs=RE::INIPrefSettingCollection::GetSingleton()){
+            const auto integer=[&](std::string_view name,unsigned v){if(auto* setting=prefs->GetSetting(name))setting->data.i=static_cast<std::int32_t>(v);};
+            const auto flag=[&](std::string_view name,bool v){if(auto* setting=prefs->GetSetting(name))setting->data.b=v;};
+            integer("iSize W:Display",p.w);integer("iSize H:Display",p.h);integer("iVSyncPresentInterval:Display",p.independent?0u:1u);
+            flag("bFull Screen:Display",false);flag("bBorderless:Display",false);
+            if(p.effects&1)flag("bSAOEnable:Display",false);
+            if(p.effects&2)flag("bScreenSpaceReflectionEnabled:Display",false);
+            if(p.effects&4)flag("bDoDepthOfField:Display",false);
+            if(p.effects&8)flag("bLensFlare:Display",false);
+        }
+        applyPrefs(p.w,p.h,p.effects,p.independent);
+    }catch(const std::exception& e){logger::warn("PhoneVR preferences on quit: {}",e.what());}catch(...){}
+}
 std::mutex videoGate;
 void invalidateRtcSession();
 void applyPose(const std::array<float,4>& q,const std::array<float,3>& position){auto& s=state();std::lock_guard l(s.lock);s.pose=q;s.position=position;s.poseTime=Clock::now();}
@@ -1668,7 +1691,7 @@ void serve(SOCKET c){
     if(path=="/apply-resolution"){
         if(!post){msg(c,"405 Method Not Allowed","POST required");return;}
         unsigned w=0,h=0;if(!number(query,"w=",w)||!number(query,"h=",h)||w<64||h<64||w>maxSide||h>maxSide||w%2||h%2){msg(c,"400 Bad Request","Even dimensions 64-2048 required");return;}
-        unsigned effects=0;number(query,"effects=",effects);unsigned independent=0;number(query,"independent=",independent);if(independent>1){msg(c,"400 Bad Request","Invalid timing mode");return;}try{applyPrefs(w,h,effects,independent);msg(c,"200 OK","Preferences saved and backed up. Save your game, quit normally, then restart through SKSE. Verify actual resolution before streaming.");}catch(const std::exception& e){logger::warn("PhoneVR preferences: {}",e.what());msg(c,"500 Internal Server Error",e.what());}return;
+        unsigned effects=0;number(query,"effects=",effects);unsigned independent=0;number(query,"independent=",independent);if(independent>1){msg(c,"400 Bad Request","Invalid timing mode");return;}try{applyPrefs(w,h,effects,independent);{auto& p=pendingPrefs();std::lock_guard pending(p.lock);p.w=w;p.h=h;p.effects=effects;p.independent=independent;}msg(c,"200 OK","Preferences saved and backed up. Save your game, quit normally, then restart through SKSE. Verify actual resolution before streaming.");}catch(const std::exception& e){logger::warn("PhoneVR preferences: {}",e.what());msg(c,"500 Internal Server Error",e.what());}return;
     }
     if(path=="/restart"){
         unsigned w=0,h=0;if(!post||!number(query,"w=",w)||!number(query,"h=",h)||w<64||h<64||w>maxSide||h>maxSide||w%2||h%2){msg(c,"400 Bad Request","Invalid restart dimensions");return;}
@@ -1697,7 +1720,7 @@ void serve(SOCKET c){
     }
     if(path=="/depth-config"&&post){unsigned side=0,hz=0;if(!number(query,"side=",side)||!number(query,"hz=",hz)||(side!=32&&side!=64&&side!=128)||(hz!=1&&hz!=2&&hz!=4&&hz!=10&&hz!=20)){msg(c,"400 Bad Request","Invalid depth settings");return;} {std::lock_guard l(s.lock);s.depthSide=side;s.depthHz=hz;++s.depthRevision;s.eyeDepth={};s.eyeProbe={};s.depthValid=0;s.depthMin=s.depthMax=0;}msg(c,"200 OK","Depth settings applied");return;}
     if(post){msg(c,"405 Method Not Allowed","GET required");return;}
-    if(path=="/start"){std::lock_guard gate(videoGate);unsigned w=0,h=0;if(!number(query,"w=",w)||!number(query,"h=",h)||w<64||h<64||w>maxSide||h>maxSide){msg(c,"400 Bad Request","Dimensions 64-2048");return;} {std::lock_guard l(s.lock);if(s.actualWidth!=w||s.actualHeight!=h){msg(c,"409 Conflict","Render dimensions mismatch");return;}s.width=w;s.height=h;s.rtcActive=false;unsigned quality=80,black=1;number(query,"quality=",quality);number(query,"black=",black);s.quality=std::clamp(quality,40u,95u);unsigned bitrate=4000,fps=30;number(query,"bitrate=",bitrate);number(query,"fps=",fps);s.bitrate=std::clamp(bitrate,500u,20000u);s.fps=std::clamp(fps,10u,60u);s.black=black!=0;++s.generation;s.frameHistory.clear();s.pair.clear();s.fresh[0]=s.fresh[1]=false;s.expires=Clock::now()+std::chrono::seconds(3);}phonevideo::stop();msg(c,"200 OK","Waiting for matching game render target");return;}
+    if(path=="/start"){std::lock_guard gate(videoGate);unsigned w=0,h=0;if(!number(query,"w=",w)||!number(query,"h=",h)||w<64||h<64||w>maxSide||h>maxSide){msg(c,"400 Bad Request","Dimensions 64-2048");return;} {std::lock_guard l(s.lock);if(s.actualWidth!=w||s.actualHeight!=h){msg(c,"409 Conflict",std::format("The game renders {}x{} but {}x{} is requested; apply the resolution and restart Skyrim",s.actualWidth,s.actualHeight,w,h));return;}s.width=w;s.height=h;s.rtcActive=false;unsigned quality=80,black=1;number(query,"quality=",quality);number(query,"black=",black);s.quality=std::clamp(quality,40u,95u);unsigned bitrate=4000,fps=30;number(query,"bitrate=",bitrate);number(query,"fps=",fps);s.bitrate=std::clamp(bitrate,500u,20000u);s.fps=std::clamp(fps,10u,60u);s.black=black!=0;++s.generation;s.frameHistory.clear();s.pair.clear();s.fresh[0]=s.fresh[1]=false;s.expires=Clock::now()+std::chrono::seconds(3);}phonevideo::stop();msg(c,"200 OK","Waiting for matching game render target");return;}
     if(path=="/stop"){std::lock_guard gate(videoGate);phonevideo::stop(); {std::lock_guard l(s.lock);s.expires={};s.rtcActive=false;s.sentAt={};s.poseTime={};s.fresh[0]=s.fresh[1]=false;++s.generation;s.frameHistory.clear();s.pair.clear();}msg(c,"200 OK","Stopped");return;}
     if(path=="/world"){bool active;{std::lock_guard l(s.lock);active=Clock::now()<s.expires;}if(!active){msg(c,"409 Conflict","Stream inactive");return;}unsigned lights=0;number(query,"lights=",lights);unsigned projectiles=0;number(query,"projectiles=",projectiles);unsigned detail=0;number(query,"detail=",detail);worldsignals::requestDetail(detail==1);worldsignals::request(lights==1,projectiles==1);auto body=worldsignals::snapshot();if(!body.empty()&&body.back()=='}'){body.pop_back();body+=",\"matrices\":"+worldsignals::projectionSnapshot()+"}";}reply(c,"200 OK","application/json",body.data(),body.size());return;}
     if(path=="/depth-planes"){auto body=worldsignals::projectionPlanes();reply(c,"200 OK","application/json",body.data(),body.size());return;}
@@ -1778,6 +1801,8 @@ std::array<float,4> headPose() noexcept {auto& s=state();std::lock_guard l(s.loc
 std::array<float,3> headPosition() noexcept {auto& s=state();std::lock_guard l(s.lock);if(Clock::now()>=s.expires||Clock::now()-s.poseTime>std::chrono::milliseconds(350))return {};return s.position;}
 void start(){auto& s=state();std::lock_guard lifecycle(s.lifecycle);if(s.running||!std::filesystem::exists("Data/SKSE/Plugins/PhoneVR.enable"))return;if(s.worker.joinable())s.worker.join();s.token.clear();s.headsetToken.clear();try{auto p=prefsPath();s.independent=GetPrivateProfileIntW(L"Display",L"bPhoneVRIndependent",0,p.c_str())==1;}catch(...){s.independent=false;}unsigned char random[16]{};if(BCryptGenRandom(nullptr,random,static_cast<ULONG>(sizeof(random)),BCRYPT_USE_SYSTEM_PREFERRED_RNG)!=0)return;for(auto v:random)s.token+=std::format("{:02x}",v);try{auto p=std::filesystem::path("Data/SKSE/Plugins/PhoneVR-token.txt");std::ifstream in(p);std::string saved;std::getline(in,saved);if(saved.size()==32&&saved.find_first_not_of("0123456789abcdef")==std::string::npos)s.token=saved;else{std::ofstream out(p,std::ios::trunc);out<<s.token;}}catch(...){}if(BCryptGenRandom(nullptr,random,static_cast<ULONG>(sizeof(random)),BCRYPT_USE_SYSTEM_PREFERRED_RNG)!=0)return;for(auto v:random)s.headsetToken+=std::format("{:02x}",v);try{auto p=std::filesystem::path("Data/SKSE/Plugins/PhoneVR-headset-token.txt");std::ifstream in(p);std::string saved;std::getline(in,saved);if(saved.size()==32&&saved!=s.token&&saved.find_first_not_of("0123456789abcdef")==std::string::npos)s.headsetToken=saved;else{std::ofstream out(p,std::ios::trunc);out<<s.headsetToken;out.close();if(!out)return;}}catch(...){return;}if(s.token==s.headsetToken){logger::warn("PhoneVR credential collision; startup refused");return;}std::lock_guard renderLock(s.lock);s.sparsePresent=std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-sparse-present.enable");s.depthRead=std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-depth.enable");s.gpuNv12=std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-gpu-nv12.enable");s.gpuNv12Failed=false;phonevideo::configureAcceleration(std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-videotoolbox.enable"),std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-zero-copy.enable"));phonevideo::configure(std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-hardware-encoder.enable"),std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-adaptive-bitrate.enable"));s.running=true;try{s.worker=std::thread(run);}catch(...){s.running=false;logger::warn("PhoneVR worker creation failed");}}
 bool independentTiming() noexcept {auto& s=state();return s.running.load()&&s.independent.load();}
+bool running() noexcept {return state().running.load();}
+void saveOnQuit() noexcept {keepPrefsOnQuit();}
 void stop(){auto& s=state();std::lock_guard lifecycle(s.lifecycle);s.running=false;if(s.worker.joinable())s.worker.join();std::lock_guard l(s.lock);s.expires={};s.rtcActive=false;++s.generation;s.frameHistory.clear();s.sentAt={};s.poseTime={};s.fresh[0]=s.fresh[1]=false;s.sharedPair.reset();std::vector<unsigned char>().swap(s.pair);for(auto& eye:s.eyes)std::vector<unsigned char>().swap(eye);readback()=Readback{};depthReadback()=DepthReadback{};s.eyeDepth={};}
 namespace {
 // Publish pairs the GPU has finished. Render thread, State::lock held.
