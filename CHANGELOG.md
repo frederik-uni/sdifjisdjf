@@ -11,6 +11,7 @@ Fixes
 - Removed shadowed variables and declared intended deprecated calls, which `/W4 /WX` would reject.
 - Media Foundation files build without the precompiled header, which removed types they need. Windows CI ends with a short error list.
 - `vcpkg.json` requests libdatachannel's `srtp` feature; without it the H.264 WebRTC classes are missing.
+- Windows CI caches built libraries between runs and builds them in Release only.
 
 Added
 - GPU motion estimation, motion-compensated frame interpolation, and movement correction using native depth.

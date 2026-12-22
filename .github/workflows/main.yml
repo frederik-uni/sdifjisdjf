@@ -99,12 +99,36 @@ jobs:
         run: |
           & "$env:VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # vcpkg decides per library whether a cached build still matches. The runner image is
+      # part of the key because a new compiler rebuilds everything and must be saved again.
+      - name: Choose library cache key
+        id: vcpkg-key
+        shell: pwsh
+        run: |
+          "prefix=vcpkg-$env:ImageOS-$env:ImageVersion-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/ports/**', '.github/workflows/main.yml') }}" >> $env:GITHUB_OUTPUT
+      - name: Restore built libraries
+        id: vcpkg-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: ${{ steps.vcpkg-key.outputs.prefix }}
+          restore-keys: vcpkg-
       - name: Configure CMake and dependencies
+        id: configure
         shell: pwsh
         run: |
           cmake --version
-          cmake --preset default '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'
+          # Only Release is built here, so skip the debug build of every library.
+          cmake --preset default '-DCMAKE_POLICY_VERSION_MINIMUM=3.5' '-DVCPKG_TARGET_TRIPLET=x64-windows-static-md-release'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Saved before compiling, so a compile error does not throw the libraries away.
+      # An unfinished set gets its own key and never blocks the complete one.
+      - name: Save built libraries
+        if: always() && steps.vcpkg-cache.outcome == 'success' && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/AppData/Local/vcpkg/archives
+          key: ${{ steps.vcpkg-key.outputs.prefix }}${{ steps.configure.outcome != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
       - name: Compile x64 Release DLL
         shell: pwsh
         run: |
