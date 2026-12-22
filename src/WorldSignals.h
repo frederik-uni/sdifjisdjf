@@ -61,6 +61,15 @@ inline bool trapModel(const char* path){
  std::string s(path);for(auto& c:s){if(c>='A'&&c<='Z')c=char(c+32);if(c=='/')c='\\';}
  return s.rfind("traps\\",0)==0||s.find("\\traps\\")!=s.npos;
 }
+// Cosine between a light's emission direction and the direction from the light to the player.
+// 1 points straight at the player; -2 means unknown.
+inline double emissionAim(Vec emission,Vec lightFromPlayer){
+ const double a=length(emission),b=length(lightFromPlayer);
+ if(!std::isfinite(a)||!std::isfinite(b)||a<.5||a>2||b<1)return -2;
+ return std::clamp(-(emission.x*lightFromPlayer.x+emission.y*lightFromPlayer.y+emission.z*lightFromPlayer.z)/(a*b),-1.0,1.0);
+}
+// World vector in the player's frame: right, forward, up.
+inline Vec playerFrame(Vec v,double yaw){return {v.x*std::cos(yaw)-v.y*std::sin(yaw),v.x*std::sin(yaw)+v.y*std::cos(yaw),v.z};}
 void publishProjection(bool right, const std::array<float,16>& matrix, float nearPlane, float farPlane, const cameramath::Camera& camera);
 cameramath::Camera captureCamera(bool right);
 // Subscribe to engine action events once game data is loaded.

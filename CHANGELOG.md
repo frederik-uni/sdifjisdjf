@@ -4,6 +4,16 @@ For current work, use [BACKLOG.json](BACKLOG.json); for verification status, see
 
 [Version notes](#version-notes) · [Historical roadmap](#historical-roadmap) · [Former README release guide](#former-readme-release-guide)
 
+## v128
+Added
+- Lens distortion measured from a photo of the lens grid, one lens at a time.
+- Spotlights aimed at the player, and sun direction.
+- Scene report with nearby materials and active lights (`/scene-report`, controller only).
+- `discover_mac.py` prints the phone address, and `--find` lists services on the network.
+- `ci/rtc_v128.py` measures the receive-buffer hint with real WebRTC video.
+
+Status: checked on macOS and in Chrome. The new Skyrim code has not been compiled for Windows or run in the game.
+
 ## v127
 Fixes
 - GPU perception failed on antialiased canvases and silently used the slow CPU path. `ci/test_gpu.py` now passes in Chrome and runs in CI.

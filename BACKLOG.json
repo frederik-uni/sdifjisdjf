@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": 127,
+  "version": 128,
   "features": [
     {
       "id": "72-1",
@@ -111,7 +111,7 @@
       "version": 76,
       "title": "Automatic optical calibration",
       "status": "partial",
-      "validation": "v127: lens grid added for adjusting distortion by eye; automatic measurement still open. Not run in Skyrim or on a phone.",
+      "validation": "v128: distortion measured from a photo of the lens grid; exact on generated photos. Color fringing and lens position are still manual. Not tried with a real lens.",
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {
@@ -223,7 +223,7 @@
       "version": 82,
       "title": "Apple VideoToolbox integration",
       "status": "partial",
-      "validation": "Standalone macOS hardware-only synthetic frame probe; Swift compilation and runtime unverified; Linux rejection tested",
+      "validation": "v128: probe compiled and run on an Apple silicon Mac; the hardware encoder returned an H.264 frame. Game video is not connected to it.",
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {
@@ -327,7 +327,7 @@
       "version": 88,
       "title": "Light direction perception",
       "status": "partial",
-      "validation": "v126: bearing only; engine emission direction for spotlights still open. Not compiled for Windows or run in Skyrim.",
+      "validation": "v128: spotlight aim and sun direction read from the engine. The spotlight axis is assumed from the sun light and must be checked in Skyrim.",
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {
@@ -438,8 +438,8 @@
       "id": "93-1",
       "version": 93,
       "title": "Adaptive buffering",
-      "status": "partial",
-      "validation": "Receiver jitterBufferTarget hint and bounded policy tested; browser support and measured latency unverified",
+      "status": "implemented",
+      "validation": "v128: measured with real WebRTC video in desktop Chrome: about 9 ms buffered at target 0 and 62 ms at target 80. Other browsers may ignore the hint; not measured on a phone.",
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {
@@ -470,8 +470,8 @@
       "id": "94-2",
       "version": 94,
       "title": "Local device discovery",
-      "status": "partial",
-      "validation": "Optional macOS Bonjour advertisement and local TCP probe tested; actual discovery and browser integration unverified",
+      "status": "implemented",
+      "validation": "v128: advertisement, --find and removal checked with real Bonjour on macOS. Prints a .local address for the phone. Browsers cannot search for services themselves; not opened from a phone.",
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {
@@ -815,7 +815,7 @@
       "version": 112,
       "title": "Native material extraction",
       "status": "partial",
-      "validation": "pre-present metadata discovery only; Windows runtime unverified",
+      "validation": "v128: textures, specular, emissive and shader values of nearby objects read from the engine. Checked with stand-in types only; not run in Skyrim.",
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {
@@ -823,7 +823,7 @@
       "version": 112,
       "title": "Native illumination extraction",
       "status": "partial",
-      "validation": "pre-present metadata discovery only; Windows runtime unverified",
+      "validation": "v128: sun, shadow and point lights plus ambient colors read from the engine. Checked with stand-in types only; not run in Skyrim.",
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {

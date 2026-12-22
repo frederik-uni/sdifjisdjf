@@ -83,6 +83,22 @@ public:
   return RE::BSEventNotifyControl::kContinue;
  }
 };
+// Emission direction of a placed spotlight: the first column of its world rotation, as for
+// NiDirectionalLight. The axis for spotlights still needs checking in the game.
+Vec spotDirection(const RE::TESObjectREFR& ref){
+ const auto* extra=ref.extraList.GetByType<RE::ExtraLight>();
+ const auto* light=extra&&extra->lightData?extra->lightData->light.get():nullptr;
+ if(!light)return {};
+ const auto& m=light->world.rotate.entry;return {m[0][0],m[1][0],m[2][0]};
+}
+// Unit vector toward the sun in the player's frame; zero when there is none.
+Vec sunDirection(RE::PlayerCharacter& player){
+ const auto* cell=player.GetParentCell();const auto* sky=RE::Sky::GetSingleton();
+ if(!cell||cell->IsInteriorCell()||!sky||!sky->sun||!sky->sun->light)return {};
+ const auto& d=sky->sun->light->GetWorldDirection();const double n=length({d.x,d.y,d.z});
+ if(!std::isfinite(n)||n<.5)return {};
+ return playerFrame({-d.x/n,-d.y/n,-d.z/n},player.GetAngleZ());
+}
 // Shared player-relative placement fields for non-actor signals.
 void place(std::ostream& out,Vec v,Vec r,double yaw){
  out<<"\"x\":"<<v.x<<",\"y\":"<<v.y<<",\"z\":"<<v.z<<",\"right\":"<<r.x*std::cos(yaw)-r.y*std::sin(yaw)<<",\"forward\":"<<r.x*std::sin(yaw)+r.y*std::cos(yaw)<<",\"distance\":"<<length(r)<<",\"speed\":0,\"approach\":0,\"acceleration\":0";
@@ -127,6 +143,9 @@ void sampleDetail(std::ostream& out,RE::PlayerCharacter* player){
   else if(const auto* tes=RE::TES::GetSingleton())material=materialFamily(static_cast<std::uint32_t>(tes->GetLandMaterialType(player->GetPosition())));
  }
  if(material)out<<'"'<<material<<'"';else out<<"null";
+ out<<",\"sun\":";
+ const Vec sun=ready&&std::isfinite(yaw)?sunDirection(*player):Vec{};
+ if(length(sun)>.5)out<<'['<<sun.x<<','<<sun.y<<','<<sun.z<<']';else out<<"null";
  if(ready&&std::isfinite(yaw))out<<",\"player\":["<<origin.x<<','<<origin.y<<','<<origin.z<<','<<yaw<<']';
  out<<",\"interior\":";
  if(player&&player->GetParentCell())out<<(player->GetParentCell()->IsInteriorCell()?"true":"false");else out<<"null";
@@ -182,6 +201,11 @@ void sample(bool lights,bool projectiles){
    if(count++)out<<',';
    out<<"{\"x\":"<<v.x<<",\"y\":"<<v.y<<",\"z\":"<<v.z<<",\"right\":"<<r.x*std::cos(yaw)-r.y*std::sin(yaw)<<",\"forward\":"<<r.x*std::sin(yaw)+r.y*std::cos(yaw)<<",\"distance\":"<<distance<<",\"speed\":0,\"approach\":0,\"acceleration\":0,\"light\":true";
    if(light->data.radius>0&&std::isfinite(light->fade))out<<",\"radius\":"<<light->data.radius<<",\"fade\":"<<light->fade<<",\"rgb\":["<<unsigned(light->data.color.red)<<','<<unsigned(light->data.color.green)<<','<<unsigned(light->data.color.blue)<<']';
+   using Flag=RE::TES_LIGHT_FLAGS;
+   if(light->data.flags.any(Flag::kSpotlight,Flag::kSpotShadow)){
+    const double aim=emissionAim(spotDirection(*ref),r);
+    if(aim>=-1&&std::isfinite(light->data.fov)&&light->data.fov>0&&light->data.fov<=360)out<<",\"aim\":"<<aim<<",\"fov\":"<<light->data.fov;
+   }
    out<<'}';
    return Result::kContinue;
   });
