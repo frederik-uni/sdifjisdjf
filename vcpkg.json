@@ -1,0 +1,42 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "aevrsse",
+  "version-string": "0.0.5",
+  "description": "SKSE AEVRSSE",
+  "homepage": "https://github.com/naitro2010/AEVRSSE",
+  "dependencies": [
+    "openvr"
+  ],
+  "default-features": [
+    "plugin"
+  ],
+  "features": {
+    "plugin": {
+      "description": "SKSE plugin",
+      "dependencies": [
+        "commonlibsse-gg",
+        "detours",
+        "spdlog",
+        "xbyak",
+        {
+          "name": "directxmath",
+          "version>=": "2025-04-03"
+        },
+        {
+          "name": "directxtk",
+          "version>=": "2025-10-27"
+        },
+        "openvr",
+        "libjpeg-turbo",
+        "libdatachannel",
+        "openh264"
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "name": "spdlog",
+      "version": "1.16.0"
+    }
+  ]
+}

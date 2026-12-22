@@ -1,0 +1,6 @@
+# Replace phonevr.local with the Mac LAN hostname or IP used by the phone.
+https://phonevr.local {
+    tls internal
+    reverse_proxy 127.0.0.1:8766
+    header Referrer-Policy no-referrer
+}

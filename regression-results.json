@@ -1,0 +1,482 @@
+[
+  {
+    "test": "test_native_ui.py",
+    "status": "pass",
+    "output": "Native UI syntax passed\n"
+  },
+  {
+    "test": "test_package.py",
+    "status": "pass",
+    "output": "Packaged 26 files: /private/var/folders/yc/tljtlrbn2g15fgr62zbn92m80000gn/T/tmp57mi8h5q/package\n..\n----------------------------------------------------------------------\nRan 2 tests in 0.014s\n\nOK\n"
+  },
+  {
+    "test": "test_perception.py",
+    "status": "pass",
+    "output": "Perception pixel tests passed\n"
+  },
+  {
+    "test": "test_v100.py",
+    "status": "pass",
+    "output": "v100 pose-guided roll checks passed\n"
+  },
+  {
+    "test": "test_v101.py",
+    "status": "pass",
+    "output": "v101 perspective checks passed\n"
+  },
+  {
+    "test": "test_v102.py",
+    "status": "pass",
+    "output": "v102 discontinuity tests passed\n"
+  },
+  {
+    "test": "test_v103.py",
+    "status": "pass",
+    "output": "v103 timing tests passed\n"
+  },
+  {
+    "test": "test_v104.py",
+    "status": "pass",
+    "output": "v104 ray tests passed\n"
+  },
+  {
+    "test": "test_v105.py",
+    "status": "pass",
+    "output": "v105 freshness and immutable-source checks passed\n"
+  },
+  {
+    "test": "test_v106.py",
+    "status": "pass",
+    "output": "v106 stereo timing checks passed\n"
+  },
+  {
+    "test": "test_v107.py",
+    "status": "pass",
+    "output": "v107 reference warp tests passed\n"
+  },
+  {
+    "test": "test_v108.py",
+    "status": "pass",
+    "output": "v108 asymmetric frustum tests passed\n"
+  },
+  {
+    "test": "test_v109.py",
+    "status": "pass",
+    "output": "v109 pacing and bounded wait checks passed\n"
+  },
+  {
+    "test": "test_v110.py",
+    "status": "pass",
+    "output": "v110 source integration checks passed\n"
+  },
+  {
+    "test": "test_v111.py",
+    "status": "pass",
+    "output": "v111 overlay visibility checks passed\n"
+  },
+  {
+    "test": "test_v112.py",
+    "status": "pass",
+    "output": "v112 inventory integration and access checks passed\n"
+  },
+  {
+    "test": "test_v113.py",
+    "status": "pass",
+    "output": "v113 policy and integration passed\n"
+  },
+  {
+    "test": "test_v114.py",
+    "status": "pass",
+    "output": "v114 surface transition source checks passed\n"
+  },
+  {
+    "test": "test_v118.py",
+    "status": "pass",
+    "output": "v118 recovery integration source checks passed\n"
+  },
+  {
+    "test": "test_v18.py",
+    "status": "pass",
+    "output": "V18 delay selection and restart request tests passed\n"
+  },
+  {
+    "test": "test_v19.py",
+    "status": "pass",
+    "output": "V19 motion tests passed\n"
+  },
+  {
+    "test": "test_v20.py",
+    "status": "pass",
+    "output": "V20 lens and HTTPS tests passed\n"
+  },
+  {
+    "test": "test_v21.py",
+    "status": "pass",
+    "output": "Legacy equipment removal checks passed\n"
+  },
+  {
+    "test": "test_v22.py",
+    "status": "pass",
+    "output": "Shared settings codec and source checks passed\n"
+  },
+  {
+    "test": "test_v23.py",
+    "status": "pass",
+    "output": "Remote mode validation and source checks passed\n"
+  },
+  {
+    "test": "test_v24.py",
+    "status": "pass",
+    "output": "Remote calibration geometry and source checks passed\n"
+  },
+  {
+    "test": "test_v25.py",
+    "status": "pass",
+    "output": "Device permission tests passed\n"
+  },
+  {
+    "test": "test_v26.py",
+    "status": "pass",
+    "output": "v26 worker and wake-lock source checks passed (not runtime tests)\n"
+  },
+  {
+    "test": "test_v27.py",
+    "status": "pass",
+    "output": "v27 quaternion and settings tests passed\n"
+  },
+  {
+    "test": "test_v28.py",
+    "status": "pass",
+    "output": "V28 signal tests passed\n"
+  },
+  {
+    "test": "test_v29.py",
+    "status": "pass",
+    "output": "V29 resource tests passed\n"
+  },
+  {
+    "test": "test_v30.py",
+    "status": "pass",
+    "output": "V30 encounter tests passed\n"
+  },
+  {
+    "test": "test_v31.py",
+    "status": "pass",
+    "output": "V31 spatial tests passed\n"
+  },
+  {
+    "test": "test_v32.py",
+    "status": "pass",
+    "output": "V32 casting and depth probe source checks passed\n"
+  },
+  {
+    "test": "test_v33.py",
+    "status": "pass",
+    "output": "Depth format decoding passed\n"
+  },
+  {
+    "test": "test_v34.py",
+    "status": "pass",
+    "output": "Depth visualization tests passed\n"
+  },
+  {
+    "test": "test_v35.py",
+    "status": "pass",
+    "output": "16-bit depth and eye routing checks passed\n"
+  },
+  {
+    "test": "test_v36.py",
+    "status": "pass",
+    "output": "Depth visualization modes passed\n"
+  },
+  {
+    "test": "test_v37.py",
+    "status": "pass",
+    "output": "Projection validation passed\n"
+  },
+  {
+    "test": "test_v38.py",
+    "status": "pass",
+    "output": "Depth packet tests passed\n"
+  },
+  {
+    "test": "test_v39.py",
+    "status": "pass",
+    "output": "Variable depth grid tests passed\n"
+  },
+  {
+    "test": "test_v40.py",
+    "status": "pass",
+    "output": "Depth slope and boundary tests passed\n"
+  },
+  {
+    "test": "test_v41.py",
+    "status": "pass",
+    "output": "Common motion suppression tests passed\n"
+  },
+  {
+    "test": "test_v42.py",
+    "status": "pass",
+    "output": "v42 movement tests passed\n"
+  },
+  {
+    "test": "test_v43.py",
+    "status": "pass",
+    "output": "v43 light tests passed\n"
+  },
+  {
+    "test": "test_v44.py",
+    "status": "pass",
+    "output": "v44 rotation tests passed\n"
+  },
+  {
+    "test": "test_v45.py",
+    "status": "pass",
+    "output": "v45 presentation tests passed\n"
+  },
+  {
+    "test": "test_v46.py",
+    "status": "pass",
+    "output": "v46 timing tests passed\n"
+  },
+  {
+    "test": "test_v47.py",
+    "status": "pass",
+    "output": "v47 pose metadata tests passed\n"
+  },
+  {
+    "test": "test_v48.py",
+    "status": "pass",
+    "output": "v48 metadata integration source checks passed\n"
+  },
+  {
+    "test": "test_v49.py",
+    "status": "pass",
+    "output": "v49 metadata matching tests passed\n"
+  },
+  {
+    "test": "test_v50.py",
+    "status": "pass",
+    "output": "v50 roll guard tests passed\n"
+  },
+  {
+    "test": "test_v51.py",
+    "status": "pass",
+    "output": "v51 metadata cache tests passed\n"
+  },
+  {
+    "test": "test_v53.py",
+    "status": "pass",
+    "output": "v53 source guards passed\n"
+  },
+  {
+    "test": "test_v55.py",
+    "status": "pass",
+    "output": "v55 lifecycle source guards passed\n"
+  },
+  {
+    "test": "test_v56.py",
+    "status": "pass",
+    "output": "v56 recovery and pairing guards passed\n"
+  },
+  {
+    "test": "test_v57.py",
+    "status": "pass",
+    "output": "v57 migration and conflict source checks passed\n"
+  },
+  {
+    "test": "test_v58.py",
+    "status": "pass",
+    "output": "v58 independent optical coefficients passed\n"
+  },
+  {
+    "test": "test_v59.py",
+    "status": "pass",
+    "output": "v59 adaptive decision passed\n"
+  },
+  {
+    "test": "test_v60.py",
+    "status": "pass",
+    "output": "v60 diagnostics and recovery checks passed\n"
+  },
+  {
+    "test": "test_v61.py",
+    "status": "pass",
+    "output": "v61 light signal checks passed\n"
+  },
+  {
+    "test": "test_v62.py",
+    "status": "pass",
+    "output": "v62 projectile checks passed\n"
+  },
+  {
+    "test": "test_v63.py",
+    "status": "pass",
+    "output": "v63 behavior tests passed\n"
+  },
+  {
+    "test": "test_v64.py",
+    "status": "pass",
+    "output": "v64 freshness and integration checks passed\n"
+  },
+  {
+    "test": "test_v65.py",
+    "status": "pass",
+    "output": "v65 depth transformation tests passed\n"
+  },
+  {
+    "test": "test_v66.py",
+    "status": "pass",
+    "output": "v66 geometry and headset mode checks passed\n"
+  },
+  {
+    "test": "test_v67.py",
+    "status": "pass",
+    "output": "v67 tests passed\n"
+  },
+  {
+    "test": "test_v68.py",
+    "status": "pass",
+    "output": "v68 similarity tests passed\n"
+  },
+  {
+    "test": "test_v69.py",
+    "status": "pass",
+    "output": "v69 tracking tests passed\n"
+  },
+  {
+    "test": "test_v70.py",
+    "status": "pass",
+    "output": "v70 screen shift tests passed\n"
+  },
+  {
+    "test": "test_v71.py",
+    "status": "pass",
+    "output": "v71 presentation tests passed\n"
+  },
+  {
+    "test": "test_v72.py",
+    "status": "pass",
+    "output": "v72 visibility and integration checks passed\n"
+  },
+  {
+    "test": "test_v73.py",
+    "status": "pass",
+    "output": "v73 targeted checks passed\n"
+  },
+  {
+    "test": "test_v74.py",
+    "status": "pass",
+    "output": "v74 targeted checks passed\n"
+  },
+  {
+    "test": "test_v75.py",
+    "status": "pass",
+    "output": "v75 optical parameter checks passed\n"
+  },
+  {
+    "test": "test_v76.py",
+    "status": "pass",
+    "output": "v76 layout and resolution receipt checks passed\n"
+  },
+  {
+    "test": "test_v77.py",
+    "status": "pass",
+    "output": "v77 pacing and integration checks passed\n"
+  },
+  {
+    "test": "test_v78.py",
+    "status": "pass",
+    "output": "v78 recovery policy and integration checks passed\n"
+  },
+  {
+    "test": "test_v79.py",
+    "status": "pass",
+    "output": "v79 residual acceleration and GPU exposure source checks passed\n"
+  },
+  {
+    "test": "test_v81.py",
+    "status": "pass",
+    "output": "v81 recovery policy passed\n"
+  },
+  {
+    "test": "test_v83.py",
+    "status": "pass",
+    "output": "v83 color conversion passed\n"
+  },
+  {
+    "test": "test_v86.py",
+    "status": "pass",
+    "output": "v86 perception logic passed\n"
+  },
+  {
+    "test": "test_v87.py",
+    "status": "pass",
+    "output": "v87 proxy logic passed\n"
+  },
+  {
+    "test": "test_v88.py",
+    "status": "pass",
+    "output": "v88 light proxies passed\n"
+  },
+  {
+    "test": "test_v89.py",
+    "status": "pass",
+    "output": "v89 sensory proxy tests passed\n"
+  },
+  {
+    "test": "test_v90.py",
+    "status": "pass",
+    "output": "v90 thermal persistence tests passed\nv90 weather and game-clock cue tests passed\n"
+  },
+  {
+    "test": "test_v91.py",
+    "status": "pass",
+    "output": "v91 combined environment tests passed\n"
+  },
+  {
+    "test": "test_v92.py",
+    "status": "pass",
+    "output": "v92 interval diagnostics passed\n"
+  },
+  {
+    "test": "test_v93.py",
+    "status": "pass",
+    "output": "v93 buffer policy passed\n"
+  },
+  {
+    "test": "test_v94.py",
+    "status": "pass",
+    "output": "v94 discovery registration and reachability passed\n"
+  },
+  {
+    "test": "test_v95.py",
+    "status": "pass",
+    "output": "Depth revision tests passed\n"
+  },
+  {
+    "test": "test_v96.py",
+    "status": "pass",
+    "output": "Fullscreen depth signal tests passed\n"
+  },
+  {
+    "test": "test_v97.py",
+    "status": "pass",
+    "output": "v97 depth overlay tests passed\n"
+  },
+  {
+    "test": "test_v98.py",
+    "status": "pass",
+    "output": "v98 occlusion tests passed\n"
+  },
+  {
+    "test": "test_v99.py",
+    "status": "pass",
+    "output": "v99 distance bands, depth silhouettes, and center readout passed\n"
+  },
+  {
+    "test": "test_world_ui.py",
+    "status": "pass",
+    "output": "World signal mapping passed\n"
+  }
+]

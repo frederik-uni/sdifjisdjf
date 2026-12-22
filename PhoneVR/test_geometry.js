@@ -1,0 +1,4 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const src=fs.readFileSync(__dirname+'/app.js','utf8').split('async function send')[0];
+const c={location:{search:'',hash:''},URLSearchParams,encodeURIComponent};vm.createContext(c);vm.runInContext(src+`\nconst p={width:800,height:400,eyes:[[80,70,320,310],[500,80,720,300]]}; globalThis.results=[valid(p),rect(p,0,800,400),rect(p,0,800,400,10),rect(p,1,800,400,-10),rect(p,1,400,200),nativePlan(p),valid({...p,eyes:[[80,70,420,310],p.eyes[1]]}),rect(p,0,800,400,-999)];`,c);
+let r=JSON.parse(JSON.stringify(c.results));assert.deepStrictEqual(r.slice(0,5),[true,[80,70,240,240],[70,60,260,260],[510,90,200,200],[250,40,110,110]]);assert.equal(r[5].renderWidth,320);assert.equal(r[5].renderHeight,320);assert.equal(r[6],false);assert.equal(r[7][2],0);console.log('PASS coordinate validation, margin expansion/shrink, scaling, native plan and cross-eye rejection');

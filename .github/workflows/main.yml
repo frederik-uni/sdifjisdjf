@@ -1,0 +1,130 @@
+name: Build PhoneVR for Skyrim
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phonevr-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test camera profiles and configuration reload
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          g++ -std=c++20 -pthread tests/eye_profile_test.cpp -o "$tmp/profile"
+          g++ -std=c++20 -pthread tests/runtime_smoke_test.cpp -o "$tmp/runtime"
+          g++ -std=c++20 tests/frame_pacer_test.cpp -o "$tmp/pacer"
+          g++ -std=c++20 tests/v126_test.cpp -o "$tmp/v126"
+          g++ -std=c++20 tests/world_signals_test.cpp -o "$tmp/world"
+          g++ -std=c++20 tests/stream_limits_test.cpp -o "$tmp/limits"
+          g++ -std=c++20 tests/nv12_test.cpp -o "$tmp/nv12"
+          g++ -std=c++20 tests/gpu_nv12_policy_test.cpp -o "$tmp/gpu_nv12"
+          g++ -std=c++20 tests/gpu_frame_ticket_test.cpp -o "$tmp/gpu_ticket"
+          g++ -std=c++20 tests/adaptive_bitrate_test.cpp -o "$tmp/adaptive"
+          "$tmp/adaptive"
+          g++ -std=c++20 -pthread tests/encoder_worker_test.cpp -o "$tmp/worker"
+          g++ -std=c++20 tests/scope_exit_test.cpp -o "$tmp/scope"
+          g++ -std=c++20 -pthread tests/runtime_health_test.cpp -o "$tmp/health"
+          (cd "$tmp"; ./profile; ./runtime; ./pacer; ./v126; ./world; ./limits; ./scope; ./health; ./nv12; ./gpu_nv12; ./gpu_ticket; ./worker)
+      - name: Benchmark CPU color conversion
+        run: |
+          g++ -std=c++20 -O3 tests/conversion_benchmark.cpp -o "$RUNNER_TEMP/phonevr-conversion-benchmark"
+          "$RUNNER_TEMP/phonevr-conversion-benchmark" > conversion-benchmark.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conversion-benchmark
+          path: conversion-benchmark.csv
+      - name: Test real OpenH264 backend
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopenh264-dev
+          g++ -std=c++20 tests/video_encoder_test.cpp src/VideoEncoder.cpp -lopenh264 -o /tmp/phonevr-encoder-test
+          /tmp/phonevr-encoder-test
+      - name: Test phone server, calibration and packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check PhoneVR/app.js
+          node PhoneVR/test_geometry.js
+          python3 PhoneVR/test_server.py
+          python3 PhoneVR/test_resolution.py
+          python3 ci/run_regression.py
+          python3 ci/test_gpu.py
+          python3 ci/gpu_v127.py
+      - name: Upload regression results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-results
+          path: regression-results.json
+          if-no-files-found: warn
+  windows-build:
+    needs: tests
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/.ci-vcpkg
+      VCPKG_DISABLE_METRICS: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Checkout vcpkg
+        uses: actions/checkout@v6
+        with:
+          repository: microsoft/vcpkg
+          ref: b02e341c927f16d991edbd915d8ea43eac52096c
+          path: .ci-vcpkg
+          persist-credentials: false
+      - name: Bootstrap vcpkg
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Configure CMake and dependencies
+        shell: pwsh
+        run: |
+          cmake --version
+          cmake --preset default '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile x64 Release DLL
+        shell: pwsh
+        run: |
+          cmake --build --preset release --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install using CMake
+        shell: pwsh
+        run: |
+          cmake --install build --config Release --prefix "$env:RUNNER_TEMP/phonevr-cmake-install"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Assemble and verify installable package
+        shell: pwsh
+        run: |
+          python ci/package.py --installed "$env:RUNNER_TEMP/phonevr-cmake-install" --output package
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload Skyrim-ready ZIP
+        uses: actions/upload-artifact@v6
+        with:
+          name: PhoneVR-Skyrim-x64-${{ github.run_number }}-${{ github.run_attempt }}
+          path: package/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Upload optional debugging symbols
+        uses: actions/upload-artifact@v6
+        with:
+          name: PhoneVR-Debug-Symbols-${{ github.run_number }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/phonevr-cmake-install/SKSE/Plugins/*.pdb
+          if-no-files-found: ignore
+          retention-days: 30

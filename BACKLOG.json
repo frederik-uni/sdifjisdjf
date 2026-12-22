@@ -1,0 +1,1138 @@
+{
+  "schema": 1,
+  "version": 127,
+  "features": [
+    {
+      "id": "72-1",
+      "version": 72,
+      "title": "Controller UI consolidation",
+      "status": "implemented",
+      "validation": "targeted source/logic checks; physical unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "72-2",
+      "version": 72,
+      "title": "Context-sensitive controls",
+      "status": "implemented",
+      "validation": "targeted source/logic checks; physical unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "72-3",
+      "version": 72,
+      "title": "Additional animal presets",
+      "status": "implemented",
+      "validation": "targeted source/logic checks; physical unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "72-4",
+      "version": 72,
+      "title": "Obsolete equipment integration",
+      "status": "implemented",
+      "validation": "targeted source/logic checks; physical unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "73-1",
+      "version": 73,
+      "title": "Calibration sharing",
+      "status": "implemented",
+      "validation": "Targeted JS/source checks passed; native and physical unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "73-2",
+      "version": 73,
+      "title": "Configuration acknowledgments",
+      "status": "implemented",
+      "validation": "v126: logic tested; /applied reports the native settings in use; the controller lists differences. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "73-3",
+      "version": 73,
+      "title": "Failure explanations",
+      "status": "implemented",
+      "validation": "Targeted JS/source checks passed; native and physical unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "73-4",
+      "version": 73,
+      "title": "Connection diagnostics",
+      "status": "implemented",
+      "validation": "Targeted JS/source checks passed; native and physical unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "74-1",
+      "version": 74,
+      "title": "JPEG presentation diagnostics",
+      "status": "implemented",
+      "validation": "Targeted JS/source checks passed; native and physical unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "74-2",
+      "version": 74,
+      "title": "Thermal and battery indicators",
+      "status": "partial",
+      "validation": "v126: thermal pressure from the Compute Pressure API where the browser has it; it is a state, not a temperature. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "75-1",
+      "version": 75,
+      "title": "Chromatic aberration correction",
+      "status": "implemented",
+      "validation": "Parameter/source checks and JS syntax passed; GPU shader and physical unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "75-2",
+      "version": 75,
+      "title": "Per-eye brightness and color",
+      "status": "implemented",
+      "validation": "Parameter/source checks and JS syntax passed; GPU shader and physical unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "75-3",
+      "version": 75,
+      "title": "Overscan",
+      "status": "implemented",
+      "validation": "v126: logic tested; native overscan widens the game frustum; phone crops the applied value. Crop checked in Chrome. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "76-1",
+      "version": 76,
+      "title": "Automatic optical calibration",
+      "status": "partial",
+      "validation": "v127: lens grid added for adjusting distortion by eye; automatic measurement still open. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "76-2",
+      "version": 76,
+      "title": "Automatic resolution selection",
+      "status": "implemented",
+      "validation": "Targeted layout tests passed; runtime unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "76-3",
+      "version": 76,
+      "title": "CrossOver restart automation",
+      "status": "partial",
+      "validation": "Controller orchestration added; foreground CrossOver launch and restart unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "77-1",
+      "version": 77,
+      "title": "Automatic FPS adaptation",
+      "status": "implemented",
+      "validation": "Targeted logic/source checks; native and device runtime unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "77-2",
+      "version": 77,
+      "title": "Controller preview",
+      "status": "implemented",
+      "validation": "Targeted logic/source checks; native and device runtime unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "77-3",
+      "version": 77,
+      "title": "Multiple controller coordination",
+      "status": "implemented",
+      "validation": "v126: logic tested; one controller holds a renewable lease; others get 423 until they take control. HTTP lockout and takeover exercised against the real server code. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "78-1",
+      "version": 78,
+      "title": "Continuous metadata matching",
+      "status": "implemented",
+      "validation": "v126: logic tested; metadata arriving up to 150 ms after its frame is still matched. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "78-2",
+      "version": 78,
+      "title": "Metadata congestion recovery",
+      "status": "implemented",
+      "validation": "v127 review, no new code: fallback and recovery policy tested. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "78-3",
+      "version": 78,
+      "title": "Headset recovery",
+      "status": "implemented",
+      "validation": "v127 review, no new code: stall recovery policy tested. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "79-1",
+      "version": 79,
+      "title": "Compensated acceleration",
+      "status": "implemented",
+      "validation": "v127: acceleration comes from camera-compensated motion. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "79-2",
+      "version": 79,
+      "title": "GPU adaptive exposure",
+      "status": "implemented",
+      "validation": "v127: the GPU path works again; antialiased canvases made it fall back to the CPU. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "80-1",
+      "version": 80,
+      "title": "Hardware H.264 encoding",
+      "status": "partial",
+      "validation": "v126: can be enabled with PhoneVR-hardware-encoder.enable; Media Foundation bitrate changes live. No hardware run yet. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "80-2",
+      "version": 80,
+      "title": "Hardware capability detection",
+      "status": "partial",
+      "validation": "v126: now also reports the encoder actually in use. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "81-1",
+      "version": 81,
+      "title": "Automatic hardware fallback",
+      "status": "implemented",
+      "validation": "v127 review, no new code: encoder worker test covers hardware failure, unavailability and software takeover. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "82-1",
+      "version": 82,
+      "title": "Apple VideoToolbox integration",
+      "status": "partial",
+      "validation": "Standalone macOS hardware-only synthetic frame probe; Swift compilation and runtime unverified; Linux rejection tested",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "83-1",
+      "version": 83,
+      "title": "GPU BGRA-to-YUV conversion",
+      "status": "implemented",
+      "validation": "v126: logic tested; optional NV12 video-processor conversion in the capture path (PhoneVR-gpu-nv12.enable), BGRA fallback. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "83-2",
+      "version": 83,
+      "title": "Reduced GPU readback",
+      "status": "implemented",
+      "validation": "v126: logic tested; NV12 staging reads back 1.5 instead of 4 bytes per pixel when enabled; reduced depth grid. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "84-1",
+      "version": 84,
+      "title": "Zero-copy encoding",
+      "status": "open",
+      "validation": "Open: needs a GPU encoder sharing the game device; cannot be developed without Windows hardware.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "84-2",
+      "version": 84,
+      "title": "GPU depth processing",
+      "status": "implemented",
+      "validation": "v126: logic tested; compute shader samples main scene depth to the requested grid; full readback remains the fallback. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "85-1",
+      "version": 85,
+      "title": "GPU motion estimation",
+      "status": "implemented",
+      "validation": "v127: WebGL block matching with sub-pixel refinement; known motion recovered in Chrome. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "85-2",
+      "version": 85,
+      "title": "Full GPU perception pipeline",
+      "status": "implemented",
+      "validation": "v127: all perception effects run on the GPU after the antialiasing fix; checked in Chrome. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "85-3",
+      "version": 85,
+      "title": "GPU optical correction",
+      "status": "implemented",
+      "validation": "v127: GPU lens warp matches the CPU version in Chrome. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "86-1",
+      "version": 86,
+      "title": "Creature-specific perception",
+      "status": "implemented",
+      "validation": "v126: logic tested; engine keyword creature kinds added to race signatures. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "86-2",
+      "version": 86,
+      "title": "Gait recognition",
+      "status": "implemented",
+      "validation": "v126: logic tested; engine movement states (sneak, walk, run, sprint, swim, fly, sit, sleep) replace speed guesses when present. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "87-1",
+      "version": 87,
+      "title": "Awareness perception",
+      "status": "implemented",
+      "validation": "v126: logic tested; uses the engine detection level for the nearest actors, facing as fallback. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "87-2",
+      "version": 87,
+      "title": "Intent perception",
+      "status": "implemented",
+      "validation": "v126: logic tested; includes whether an actor is targeting the player in combat. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "87-3",
+      "version": 87,
+      "title": "Trap perception",
+      "status": "implemented",
+      "validation": "v126: logic tested; traps (by vanilla mesh folder) and hazards near the player. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "88-1",
+      "version": 88,
+      "title": "Light direction perception",
+      "status": "partial",
+      "validation": "v126: bearing only; engine emission direction for spotlights still open. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "88-2",
+      "version": 88,
+      "title": "Light intensity perception",
+      "status": "implemented",
+      "validation": "v126: logic tested; uses each light's own radius, fade and color. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "88-3",
+      "version": 88,
+      "title": "Material perception",
+      "status": "implemented",
+      "validation": "v126: logic tested; reports the material under the player. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "89-1",
+      "version": 89,
+      "title": "Sound visualization",
+      "status": "implemented",
+      "validation": "v126: logic tested; recent engine action events (voice, spells, swings, bow) shown at their source. Not an audio capture. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "89-2",
+      "version": 89,
+      "title": "Simulated echolocation",
+      "status": "implemented",
+      "validation": "v126: logic tested; range pulse travelling over calibrated depth. Visual effect, not acoustics. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "89-3",
+      "version": 89,
+      "title": "Simulated scent perception",
+      "status": "implemented",
+      "validation": "v126: logic tested; 30 s actor trails fading with age and distance. Simulated. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "90-1",
+      "version": 90,
+      "title": "Thermal persistence",
+      "status": "implemented",
+      "validation": "v126: logic tested; actor heat trails that cool over time, scaled by movement. Simulated. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "90-2",
+      "version": 90,
+      "title": "Weather perception",
+      "status": "implemented",
+      "validation": "v127 review, no new code: signal and label logic tested. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "90-3",
+      "version": 90,
+      "title": "Time-of-day perception",
+      "status": "implemented",
+      "validation": "v127 review, no new code: signal and label logic tested. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "91-1",
+      "version": 91,
+      "title": "Environmental context switching",
+      "status": "implemented",
+      "validation": "v126: logic tested; automatic mode picks combat, interior, weather or night signals with a hold time. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "91-2",
+      "version": 91,
+      "title": "Combined environmental signals",
+      "status": "implemented",
+      "validation": "v127 review, no new code: signal mixing tested; automatic switching added in v126. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "92-1",
+      "version": 92,
+      "title": "Detailed timing breakdown",
+      "status": "implemented",
+      "validation": "v127: capture, network and display stage times from synchronized clocks. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "92-2",
+      "version": 92,
+      "title": "Network latency estimation",
+      "status": "implemented",
+      "validation": "v126: logic tested; clock-offset exchange and round trip over the control socket. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "92-3",
+      "version": 92,
+      "title": "Dropped-frame diagnostics",
+      "status": "implemented",
+      "validation": "v127: lost pairs attributed to stereo rejection, pacing, encoder or network. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "93-1",
+      "version": 93,
+      "title": "Adaptive buffering",
+      "status": "partial",
+      "validation": "Receiver jitterBufferTarget hint and bounded policy tested; browser support and measured latency unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "93-2",
+      "version": 93,
+      "title": "Resource monitoring",
+      "status": "implemented",
+      "validation": "v127 review, no new code: process CPU time and memory shown in diagnostics and the benchmark. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "93-3",
+      "version": 93,
+      "title": "Automated benchmarks",
+      "status": "implemented",
+      "validation": "v126: logic tested; controller runs a 30 s end-to-end benchmark and saves JSON. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "94-1",
+      "version": 94,
+      "title": "WebSocket control channel",
+      "status": "implemented",
+      "validation": "v126: logic tested; pose, clock, mode push and depth over /ws with HTTP fallback. Real server code driven by a test client under ASan/UBSan. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "94-2",
+      "version": 94,
+      "title": "Local device discovery",
+      "status": "partial",
+      "validation": "Optional macOS Bonjour advertisement and local TCP probe tested; actual discovery and browser integration unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "95-1",
+      "version": 95,
+      "title": "Reliable native depth capture",
+      "status": "implemented",
+      "validation": "v126: logic tested; reads the engine main depth buffer instead of whatever is bound at present. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "95-2",
+      "version": 95,
+      "title": "Frame-synchronized depth",
+      "status": "implemented",
+      "validation": "v126: logic tested; depth carries the color capture serial; otherwise it is moved to the frame's camera or marked approximate. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "95-3",
+      "version": 95,
+      "title": "Physical distance perception",
+      "status": "implemented",
+      "validation": "v127 review, no new code: distance label tested with synthetic depth. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "96-1",
+      "version": 96,
+      "title": "Full-screen depth fog",
+      "status": "implemented",
+      "validation": "v126: logic tested; drawn from frame-synchronized depth. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "96-2",
+      "version": 96,
+      "title": "Full-screen distance acuity",
+      "status": "implemented",
+      "validation": "v126: logic tested; drawn from frame-synchronized depth. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "96-3",
+      "version": 96,
+      "title": "Full-screen depth coloring",
+      "status": "implemented",
+      "validation": "v126: logic tested; drawn from frame-synchronized depth. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "97-1",
+      "version": 97,
+      "title": "Full-screen depth contours",
+      "status": "implemented",
+      "validation": "v126: logic tested; drawn from frame-synchronized depth. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "97-2",
+      "version": 97,
+      "title": "Full-screen foreground emphasis",
+      "status": "implemented",
+      "validation": "v126: logic tested; drawn from frame-synchronized depth. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "97-3",
+      "version": 97,
+      "title": "Full-screen surface perception",
+      "status": "implemented",
+      "validation": "v126: logic tested; drawn from frame-synchronized depth. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "98-1",
+      "version": 98,
+      "title": "Actor occlusion filtering",
+      "status": "implemented",
+      "validation": "v127: an actor counts as visible when depth cells inside its volume are visible. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "98-2",
+      "version": 98,
+      "title": "Projectile occlusion filtering",
+      "status": "implemented",
+      "validation": "v127: point test at the projectile position with the corrected projection. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "98-3",
+      "version": 98,
+      "title": "Occlusion-aware motion perception",
+      "status": "implemented",
+      "validation": "v127: motion trails are clipped segment by segment against depth. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "99-1",
+      "version": 99,
+      "title": "Depth-based silhouettes",
+      "status": "implemented",
+      "validation": "v126: logic tested; drawn from frame-synchronized depth. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "99-2",
+      "version": 99,
+      "title": "Physical surface normals",
+      "status": "implemented",
+      "validation": "v126: logic tested; world-space normals from calibrated depth and the captured camera. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "99-3",
+      "version": 99,
+      "title": "Spatial mapping",
+      "status": "implemented",
+      "validation": "v126: logic tested; voxel map kept for 60 s, bounded to 20,000 cells. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "100-1",
+      "version": 100,
+      "title": "Native camera motion compensation",
+      "status": "implemented",
+      "validation": "v126: logic tested; flow predicted from both captured cameras and depth is removed from image motion. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "100-2",
+      "version": 100,
+      "title": "Player movement compensation",
+      "status": "implemented",
+      "validation": "v126: logic tested; player movement is part of the captured camera, removed together with rotation. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "100-3",
+      "version": 100,
+      "title": "Headset movement compensation",
+      "status": "implemented",
+      "validation": "v126: logic tested; captured camera already contains head rotation; pose fallback uses corrected axes. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "101-1",
+      "version": 101,
+      "title": "Perspective motion compensation",
+      "status": "implemented",
+      "validation": "v126: logic tested; uses the captured frustum instead of an assumed field of view. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "101-2",
+      "version": 101,
+      "title": "Depth-dependent parallax",
+      "status": "implemented",
+      "validation": "v126: logic tested; per-vector depth used in camera-flow prediction. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "102-1",
+      "version": 102,
+      "title": "Tracking drift correction",
+      "status": "implemented",
+      "validation": "v126: logic tested; optional slow yaw correction while still and nearly centered. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "102-2",
+      "version": 102,
+      "title": "Automatic tracking-axis calibration",
+      "status": "implemented",
+      "validation": "v126: logic tested; guided look up, turn right, tilt right calibration, stored on the headset. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "102-3",
+      "version": 102,
+      "title": "Continuous render-pose matching",
+      "status": "implemented",
+      "validation": "v126: logic tested; poses, cameras and serials travel with every frame, with late matching. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "103-1",
+      "version": 103,
+      "title": "End-to-end latency measurement",
+      "status": "implemented",
+      "validation": "v126: logic tested; capture-to-display p50/p95 with stated clock error. Excludes sensor and panel latency. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "103-2",
+      "version": 103,
+      "title": "Stereo consistency validation",
+      "status": "implemented",
+      "validation": "v127: compares captured eye baseline, vertical offset and rotation with the applied profile. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "104-1",
+      "version": 104,
+      "title": "True rotational reprojection",
+      "status": "implemented",
+      "validation": "v126: logic tested; yaw and roll axes corrected; directions checked in Chrome WebGL. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "104-2",
+      "version": 104,
+      "title": "Asymmetric eye reprojection",
+      "status": "implemented",
+      "validation": "v126: logic tested; uses each eye's captured asymmetric frustum. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "105-1",
+      "version": 105,
+      "title": "Asynchronous timewarp",
+      "status": "implemented",
+      "validation": "v127 review, no new code: reprojection runs at display refresh from the untouched frame; directions checked in Chrome. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "105-2",
+      "version": 105,
+      "title": "Independent headset refresh",
+      "status": "implemented",
+      "validation": "v127 review, no new code: the headset redraws at its own refresh rate between video frames. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "106-1",
+      "version": 106,
+      "title": "Frame interpolation",
+      "status": "implemented",
+      "validation": "v127: motion-compensated interpolation on the phone; costs one frame of latency. Checked against true in-between frames in Chrome. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "106-2",
+      "version": 106,
+      "title": "Stereo synchronization",
+      "status": "partial",
+      "validation": "portable timing and source integration checks passed; physical unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "107-1",
+      "version": 107,
+      "title": "Depth-aware reprojection",
+      "status": "implemented",
+      "validation": "v127: the color image is re-projected through native depth. Parallax checked in Chrome. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "107-2",
+      "version": 107,
+      "title": "Positional reprojection",
+      "status": "implemented",
+      "validation": "v127: moves the view by the expected eye travel since capture. Checked in Chrome. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "108-1",
+      "version": 108,
+      "title": "6DoF tracking",
+      "status": "implemented",
+      "validation": "v127: position from WebXR where the browser supports it, or a neck model from rotation. WebXR tested only with simulated poses. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "108-2",
+      "version": 108,
+      "title": "Asymmetric optical projection",
+      "status": "implemented",
+      "validation": "v126: logic tested; live eye projection plus captured frustum used by overlays and reprojection. Not compiled for Windows or run in Skyrim.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "109-1",
+      "version": 109,
+      "title": "Desktop refresh-rate independence",
+      "status": "partial",
+      "validation": "Portable pacing and source checks passed; desktop independence and runtime safety unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "109-2",
+      "version": 109,
+      "title": "Native frame pacing",
+      "status": "partial",
+      "validation": "Portable pacing and source checks passed; desktop independence and runtime safety unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "110-1",
+      "version": 110,
+      "title": "Demand-driven rendering",
+      "status": "partial",
+      "validation": "Source integration checks; runtime unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "110-2",
+      "version": 110,
+      "title": "Black desktop optimization",
+      "status": "partial",
+      "validation": "Source integration checks; runtime unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "111-1",
+      "version": 111,
+      "title": "Visible lens-region rendering",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "111-2",
+      "version": 111,
+      "title": "Selective postprocessing",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "111-3",
+      "version": 111,
+      "title": "Per-eye visibility culling",
+      "status": "partial",
+      "validation": "Headset overlay visibility logic tested; native geometry culling unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "112-1",
+      "version": 112,
+      "title": "Native material extraction",
+      "status": "partial",
+      "validation": "pre-present metadata discovery only; Windows runtime unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "112-2",
+      "version": 112,
+      "title": "Native illumination extraction",
+      "status": "partial",
+      "validation": "pre-present metadata discovery only; Windows runtime unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "113-1",
+      "version": 113,
+      "title": "True offscreen rendering",
+      "status": "partial",
+      "validation": "Sparse presentation policy only; portable tests passed; actual offscreen rendering and runtime unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "113-2",
+      "version": 113,
+      "title": "Headless rendering",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "113-3",
+      "version": 113,
+      "title": "Virtual display integration",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "114-1",
+      "version": 114,
+      "title": "Live render-target resizing",
+      "status": "partial",
+      "validation": "Surface transition invalidation source checks; live resizing and runtime unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "114-2",
+      "version": 114,
+      "title": "Dynamic depth-buffer resizing",
+      "status": "partial",
+      "validation": "Surface transition invalidation source checks; live resizing and runtime unverified",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "114-3",
+      "version": 114,
+      "title": "Custom swapchain management",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "115-1",
+      "version": 115,
+      "title": "Independent native eye resolutions",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "115-2",
+      "version": 115,
+      "title": "Foveated rendering",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "115-3",
+      "version": 115,
+      "title": "Variable-rate shading",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "116-1",
+      "version": 116,
+      "title": "Simultaneous stereo rendering",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "116-2",
+      "version": 116,
+      "title": "Single-pass stereo",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "116-3",
+      "version": 116,
+      "title": "Independent simulation/rendering",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "117-1",
+      "version": 117,
+      "title": "Custom deferred rendering",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "117-2",
+      "version": 117,
+      "title": "Object-ID buffers",
+      "status": "partial",
+      "validation": "v127: actor shapes derived from depth and actor bounds. A true engine object-ID buffer is still open. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "118-1",
+      "version": 118,
+      "title": "Physical thermal rendering",
+      "status": "partial",
+      "validation": "v127: simulated heat image from actor shapes and kinds. No physical temperatures. Not run in Skyrim or on a phone.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "118-2",
+      "version": 118,
+      "title": "Spectral rendering",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    },
+    {
+      "id": "118-3",
+      "version": 118,
+      "title": "Multi-view rendering",
+      "status": "open",
+      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
+      "audit115": "Legacy status retained; not independently verified in native runtime."
+    }
+  ],
+  "validation": [
+    {
+      "title": "Windows x64 DLL compilation",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "GitHub CI packaging",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "Skyrim SE",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "Skyrim AE",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "SKSE and Address Library",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "CrossOver",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "D3DMetal",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "DXVK",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "ReShade",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "ENB",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "Community Shaders",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "Large modlists",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "iPhone headset",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Android headset",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Two-phone operation",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Physical lens calibration",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Stereo eye orientation",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Native rendering resolution",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "WebRTC streaming",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "WebGL perception",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Tracking axes",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Physical reprojection",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Complete regression suite",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "Memory leaks",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "GPU resource leaks",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "Thread safety",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "Malformed requests",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "Network security",
+      "version": 119,
+      "status": "unverified"
+    },
+    {
+      "title": "Save/load",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Cell transitions",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Shutdown and restart",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Crash recovery",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Long-duration streaming",
+      "version": 120,
+      "status": "unverified"
+    },
+    {
+      "title": "Performance benchmarks",
+      "version": 119,
+      "status": "unverified"
+    }
+  ]
+}
