@@ -6,7 +6,7 @@ For current work, use [BACKLOG.json](BACKLOG.json); for verification status, see
 
 ## v128
 Added
-- Lens distortion measured from a photo of the lens grid, one lens at a time.
+- Lens distortion and color fringing measured from a photo of the lens grid, one lens at a time.
 - Spotlights aimed at the player, and sun direction.
 - Scene report with nearby materials and active lights (`/scene-report`, controller only).
 - `discover_mac.py` prints the phone address, and `--find` lists services on the network.

@@ -9,14 +9,15 @@ js += cut('function lightAimSignal(', 'function projectileMode(') + cut('functio
 test = r'''
 const A=require('assert');
 // Photo of the grid through a lens: m is the lens, k the setting active while shooting.
-function photo(m,k,{tilt=[0,0],turn=0,noise=6,w=1000,h=900,size=330,shift=[12,-9],glare=0}={}){
+function photo(m,k,{tilt=[0,0],turn=0,noise=6,w=1000,h=900,size=330,shift=[12,-9],glare=0,fringe=0,line:thick=.045}={}){
  const rgba=new Uint8ClampedArray(w*h*4);let seed=5;const random=()=>(seed=seed*16807%2147483647)/2147483647,c=Math.cos(turn),n=Math.sin(turn);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  let u=(x-w/2-shift[0])/size,v=(y-h/2-shift[1])/size;[u,v]=[c*u+n*v,-n*u+c*v];const q=1+tilt[0]*u+tilt[1]*v;u/=q;v/=q;let r=0,g=0;
+  let u=(x-w/2-shift[0])/size,v=(y-h/2-shift[1])/size;[u,v]=[c*u+n*v,-n*u+c*v];const q=1+tilt[0]*u+tilt[1]*v;u/=q;v/=q;const out=[0,0,0];
+  for(let z=0;z<3;z++){let r=0,g=0;const s=1+(1-z)*fringe;  // the lens enlarges red and shrinks blue
   const p=Math.hypot(u,v)<1.55?lensPoint((u+1)/2,(v+1)/2,1,1,m):null;
-  if(p&&p.every(t=>t>=0&&t<=1)){const a=p[0]*2-1,b=p[1]*2-1,f=1+k*(a*a+b*b),i=a*f*8,j=b*f*8;
-   if(Math.abs(i)<=8.05&&Math.abs(j)<=8.05){const line=t=>Math.exp(-(((t-Math.round(t))/.045)**2)),li=line(i),lj=line(j),red=Math.max(Math.round(i)===0?li:0,Math.round(j)===0?lj:0),white=Math.max(Math.round(i)?li:0,Math.round(j)?lj:0);r=Math.max(red,white)*210;g=Math.max(white*(1-red),red*.25)*210;}}
-  const o=(y*w+x)*4,shade=(1-.35*Math.hypot(u,v)**2/2),e=20+glare*x/w+noise*(random()-.5)*2;rgba[o]=r*shade+e;rgba[o+1]=rgba[o+2]=g*shade+e;rgba[o+3]=255;
+  if(p&&p.every(t=>t>=0&&t<=1)){const a=p[0]*2-1,b=p[1]*2-1,f=1+k*(a*a+b*b),i=a*f*8/s,j=b*f*8/s;
+   if(Math.abs(i)<=8.05&&Math.abs(j)<=8.05){const line=t=>Math.exp(-(((t-Math.round(t))/thick)**2)),li=line(i),lj=line(j),red=Math.max(Math.round(i)===0?li:0,Math.round(j)===0?lj:0),white=Math.max(Math.round(i)?li:0,Math.round(j)?lj:0);r=Math.max(red,white)*210;g=Math.max(white*(1-red),red*.25)*210;}}out[z]=z?g:r;}
+  const o=(y*w+x)*4,shade=(1-.35*Math.hypot(u,v)**2/2),e=20+glare*x/w+noise*(random()-.5)*2;for(let z=0;z<3;z++)rgba[o+z]=out[z]*shade+e;rgba[o+3]=255;
  }
  return gridPhoto(rgba,w,h);
 }
@@ -24,6 +25,10 @@ const flat=[1/8,1/8];
 for(const [name,m,k,options] of [['plain screen',0,0,{}],['mild',.12,0,{}],['strong, tilted',.3,0,{tilt:[.05,-.04],turn:.09}],['already corrected',.22,.22,{turn:-.1}],['half corrected',.25,.1,{tilt:[-.05,.03],noise:14}],['barrel',-.1,0,{glare:40}]]){
  const fit=fitLens(gridCrossings(photo(m,k,options)),flat,k);A(fit,name+': grid not found');console.log(name,'true',m,'measured',fit.k.toFixed(3),'points',fit.points,'error',fit.error.toFixed(3));
  A(Math.abs(fit.k-m)<.02,name);A.equal(lensVerdict(fit),'',name);
+}
+for(const [m,fringe,options] of [[0,0,{}],[.2,.012,{noise:12}],[.15,-.02,{tilt:[.05,-.04],turn:.08}],[.3,.03,{}],[0,-.03,{line:.02}],[0,.035,{line:.02}]]){
+ const p=photo(m,0,{...options,fringe}),found=gridCrossings(p),got=measureFringing(p,found);console.log('fringing true',fringe,'measured',got?.toFixed(4),'lens',fitLens(found,flat,0).k.toFixed(3));
+ A(got!==null&&Math.abs(got-fringe)<.002);A(Math.abs(fitLens(found,flat,0).k-m)<.02);
 }
 // Photos without a usable grid must be refused.
 const blank=new Uint8ClampedArray(400*300*4).fill(90);A.equal(gridCrossings(gridPhoto(blank,400,300)),null);A(lensVerdict(null).startsWith('Grid not found'));

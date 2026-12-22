@@ -89,7 +89,7 @@ Routes added: `/ws`, `/clock`, `/applied` (both roles) and `/controller-lease` (
 - **Neck model:** moves the camera slightly as you turn your head. Works on any phone.
 - **Position tracking (WebXR):** press the button on the headset. Needs HTTPS, a browser with WebXR AR support and an uncovered rear camera. Movement is limited to one metre in each direction.
 - **Lens grid:** adjust distortion until the lines look straight through your lenses.
-- **Measure lens from photo:** turn on Lens grid, start the headset, and photograph one lens from where your eye would be. Then choose that photo on the controller. Keep it upright, sharp and centered. Repeat to confirm; the second value should match.
+- **Measure lens from photo:** turn on Lens grid, start the headset, and photograph one lens from where your eye would be. Then choose that photo on the controller. Keep it upright, sharp and centered. It measures distortion and color fringing. Repeat to confirm; the second values should match.
 - **Spotlights aimed at you / Sun direction:** game-aware signal modes. The spotlight axis is unconfirmed.
 - **Inspect scene materials and lights:** saves a JSON report of engine values while a stream is running.
 - **Heat image:** simulated from creature type and movement, not temperature.

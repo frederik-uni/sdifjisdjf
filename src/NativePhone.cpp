@@ -1289,43 +1289,50 @@ function healthLabel(){
 // ---- Lens measurement from a photo of the lens grid ----
 // The grid is found in the photo, then perspective and radial distortion are fitted together.
 function gridPhoto(rgba,w,h){
- const light=new Float32Array(w*h),white=new Float32Array(w*h),red=new Float32Array(w*h);
- for(let i=0;i<w*h;i++){const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2];light[i]=Math.max(r,g,b);white[i]=Math.min(r,g,b);red[i]=Math.max(0,r-Math.max(g,b));}
- return {w,h,light,white,red};
+ const light=new Float32Array(w*h),red=new Float32Array(w*h),channels=[0,1,2].map(()=>new Float32Array(w*h));
+ for(let i=0;i<w*h;i++){const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2];channels[0][i]=r;channels[1][i]=g;channels[2][i]=b;light[i]=Math.max(r,g,b);red[i]=r-Math.max(g,b);}
+ return {w,h,light,red,channels};
 }
 function photoSample(map,p,x,y){
  if(!(x>=0&&y>=0&&x<p.w-1&&y<p.h-1))return 0;const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,o=j*p.w+i;
  return (map[o]*(1-u)+map[o+1]*u)*(1-v)+(map[o+p.w]*(1-u)+map[o+p.w+1]*u)*v;
 }
 // Strongest straight red line within 20 degrees of an axis, as an angle and an offset.
+// Red fringes on white lines have a cyan side that cancels them; central lines are preferred.
 function redLine(p,upright){
  let peak=0;for(const v of p.red)if(v>peak)peak=v;if(peak<40)return null;
- const points=[];for(let y=0;y<p.h;y+=2)for(let x=0;x<p.w;x+=2){const v=p.red[y*p.w+x];if(v>peak*.4)points.push([x,y,v]);}
+ const points=[];for(let y=0;y<p.h;y++)for(let x=0;x<p.w;x++){const v=p.red[y*p.w+x];if(Math.abs(v)>peak*.3)points.push([x,y,v]);}
  let best=null;const size=Math.ceil(Math.hypot(p.w,p.h)/2)*2;
  for(let degrees=-20;degrees<=20;degrees+=.5){
   const a=degrees*Math.PI/180,bins=new Float32Array(size),nx=upright?Math.cos(a):-Math.sin(a),ny=upright?Math.sin(a):Math.cos(a);
   for(const [x,y,v] of points){const k=Math.round((x*nx+y*ny)/2+size/4);if(k>=0&&k<size)bins[k]+=v;}
-  for(let k=1;k<size-1;k++){const score=bins[k]+.5*(bins[k-1]+bins[k+1]);if(!best||score>best.score)best={score,nx,ny,d:(k-size/4)*2};}
+  // Smooth window: a sharp one could hold a red fringe without its cyan side.
+  const middle=(p.w/2*nx+p.h/2*ny)/2+size/4;let smooth=bins;for(let pass=0;pass<2;pass++){const next=new Float32Array(size);for(let k=3;k<size-3;k++)for(let q=-3;q<=3;q++)next[k]+=smooth[k+q]/7;smooth=next;}
+  for(let k=8;k<size-8;k++){
+   const score=smooth[k]*Math.max(0,1-Math.abs(k-middle)*4/Math.min(p.w,p.h));if(!(score>0)||best&&score<=best.score)continue;
+   const near=q=>bins[q]+.5*(bins[q-1]+bins[q+1]);let top=k;for(let q=k-3;q<=k+3;q++)if(near(q)>near(top))top=q;best={score,nx,ny,d:(top-size/4)*2};
+  }
  }
  return best;
 }
 // Distance from the center to the first white line in a direction, seen on both sides of the red line.
 function firstSpacing(p,c,d,limit){
  const profile=[],across=[-d[1],d[0]];
- for(let s=0;s<limit;s++){let sum=0;for(const o of [-10,-8,-6,6,8,10])sum+=photoSample(p.white,p,c[0]+d[0]*s+across[0]*o,c[1]+d[1]*s+across[1]*o);profile.push(sum/6);}
+ for(let s=0;s<limit;s++){let sum=0;for(const o of [-10,-8,-6,6,8,10])sum+=photoSample(p.channels[1],p,c[0]+d[0]*s+across[0]*o,c[1]+d[1]*s+across[1]*o);profile.push(sum/6);}
  const peak=Math.max(...profile.slice(8));if(!(peak>25))return null;
  for(let s=8;s<limit-1;s++)if(profile[s]>peak*.5&&profile[s]>=profile[s-1]&&profile[s]>=profile[s+1])return s;
  return null;
 }
 // Center of the line crossed by a short scan; null when nothing stands out.
-function scanLine(p,x,y,d,reach){
- const values=[];let low=Infinity,high=0;for(let s=-reach;s<=reach;s+=.5){const v=photoSample(p.light,p,x+d[0]*s,y+d[1]*s);values.push(v);low=Math.min(low,v);high=Math.max(high,v);}
+function scanLine(p,x,y,d,reach,map=p.light){
+ const values=[];let low=Infinity,high=0;for(let s=-reach;s<=reach;s+=.5){const v=photoSample(map,p,x+d[0]*s,y+d[1]*s);values.push(v);low=Math.min(low,v);high=Math.max(high,v);}
  if(high-low<25)return null;let sum=0,at=0;values.forEach((v,i)=>{const e=Math.max(0,v-(low+high)/2);sum+=e;at+=e*(i*.5-reach);});return at/sum;
 }
-function refineCrossing(p,point,across,down){
+function refineCrossing(p,point,across,down,map=p.light){
  let [x,y]=point;const la=Math.hypot(...across),ld=Math.hypot(...down),a=across.map(v=>v/la),d=down.map(v=>v/ld);
+//)HTML",R"HTML(
  for(let pass=0;pass<3;pass++){
-  const reach=(pass?.22:.32),v=[-1,1].map(s=>scanLine(p,x+down[0]*.38*s,y+down[1]*.38*s,a,la*reach)),h=[-1,1].map(s=>scanLine(p,x+across[0]*.38*s,y+across[1]*.38*s,d,ld*reach));
+  const reach=(pass?.22:.32),v=[-1,1].map(s=>scanLine(p,x+down[0]*.38*s,y+down[1]*.38*s,a,la*reach,map)),h=[-1,1].map(s=>scanLine(p,x+across[0]*.38*s,y+across[1]*.38*s,d,ld*reach,map));
   if([...v,...h].some(q=>q===null))return null;const da=(v[0]+v[1])/2,dd=(h[0]+h[1])/2;x+=a[0]*da+d[0]*dd;y+=a[1]*da+d[1]*dd;
  }
  return [x,y];
@@ -1333,23 +1340,26 @@ function refineCrossing(p,point,across,down){
 // Crossings as {i,j,x,y}, counted from the red center lines.
 function gridCrossings(p){
  const vertical=redLine(p,true),horizontal=redLine(p,false);if(!vertical||!horizontal)return null;
-//)HTML",R"HTML(
  const det=vertical.nx*horizontal.ny-vertical.ny*horizontal.nx,center=[(vertical.d*horizontal.ny-vertical.ny*horizontal.d)/det,(vertical.nx*horizontal.d-vertical.d*horizontal.nx)/det];
  const right=[horizontal.ny,-horizontal.nx],down=[-vertical.ny,vertical.nx],limit=Math.min(p.w,p.h)/3;
  const sx=firstSpacing(p,center,right,limit),sy=firstSpacing(p,center,down,limit);if(!sx||!sy)return null;
  const across=right.map(v=>v*sx),below=down.map(v=>v*sy),found=new Map(),key=(i,j)=>i+','+j;
- const start=refineCrossing(p,center,across,below);if(!start)return null;found.set(key(0,0),{i:0,j:0,x:start[0],y:start[1],across,below});
+ // Color fringes split the lines of the combined image, so follow green and use the rest only as a fallback.
+ const locate=(q,a,b)=>refineCrossing(p,q,a,b,p.channels[1])||refineCrossing(p,q,a,b);
+ const start=locate(center,across,below);if(!start)return null;found.set(key(0,0),{i:0,j:0,x:start[0],y:start[1],across,below});
  const queue=[found.get(key(0,0))];
  while(queue.length){
   const n=queue.shift();
   for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){
    const i=n.i+di,j=n.j+dj;if(Math.abs(i)>7||Math.abs(j)>7||found.has(key(i,j)))continue;
    const back=found.get(key(n.i-di,n.j-dj)),step=back?[n.x-back.x,n.y-back.y]:[di*n.across[0]+dj*n.below[0],di*n.across[1]+dj*n.below[1]];
-   const guess=[n.x+step[0],n.y+step[1]],q=refineCrossing(p,guess,n.across,n.below);
+   const guess=[n.x+step[0],n.y+step[1]],q=locate(guess,n.across,n.below);
    if(!q||Math.hypot(q[0]-guess[0],q[1]-guess[1])>.35*Math.hypot(...step))continue;
    const moved=[q[0]-n.x,q[1]-n.y],next={i,j,x:q[0],y:q[1],across:di?moved.map(v=>v*di):n.across,below:dj?moved.map(v=>v*dj):n.below};found.set(key(i,j),next);queue.push(next);
   }
  }
+ // Red lines are too weak in green to be measured well; leave them out of the fit.
+ for(const c of found.values()){const q=c.i&&c.j?refineCrossing(p,[c.x,c.y],c.across,c.below,p.channels[1]):null;c.green=!!q;if(q)[c.x,c.y]=q;}
  return [...found.values()];
 }
 function solveLinear(m,v){
@@ -1366,6 +1376,7 @@ function perspectiveError(from,to){
 }
 // scale: grid step in lens-region halves for both axes; k: distortion setting while the photo was taken.
 function fitLens(crossings,scale,k){
+ crossings=crossings?.filter(c=>c.green);
  if(!crossings||crossings.length<60)return null;
  const xs=crossings.map(c=>c.i),ys=crossings.map(c=>c.j);if(Math.min(Math.max(...xs),-Math.min(...xs),Math.max(...ys),-Math.min(...ys))<4)return null;
  const screen=[],photo=[],mean=[0,1].map(a=>crossings.reduce((s,c)=>s+(a?c.y:c.x),0)/crossings.length),size=Math.sqrt(crossings.reduce((s,c)=>s+(c.x-mean[0])**2+(c.y-mean[1])**2,0)/crossings.length);
@@ -1375,6 +1386,19 @@ function fitLens(crossings,scale,k){
  let lo=best-.05,hi=best+.05;for(let i=0;i<30;i++){const a=lo+(hi-lo)*.382,b=lo+(hi-lo)*.618;if(error(a)<error(b))hi=b;else lo=a;}
  const m=(lo+hi)/2,spacing=size/Math.sqrt(crossings.reduce((s,c)=>s+c.i*c.i+c.j*c.j,0)/crossings.length);
  return {k:m,error:error(m)*size/spacing,before:error(k)*size/spacing,points:screen.length};
+}
+// How much larger red appears than blue, as the change needed in the fringing setting; null when unclear.
+function measureFringing(p,crossings){
+ const at=new Map(crossings.map(c=>[c.i+','+c.j,c])),pairs=[];
+ for(const c of crossings){
+  if(!c.i||!c.j)continue;const [l,r,u,d]=[[-1,0],[1,0],[0,-1],[0,1]].map(([i,j])=>at.get((c.i+i)+','+(c.j+j)));if(!l||!r||!u||!d)continue;
+  const red=refineCrossing(p,[c.x,c.y],c.across,c.below,p.channels[0]),blue=refineCrossing(p,[c.x,c.y],c.across,c.below,p.channels[2]);if(!red||!blue)continue;
+  const ax=(r.x-l.x)/2,ay=(r.y-l.y)/2,bx=(d.x-u.x)/2,by=(d.y-u.y)/2,det=ax*by-ay*bx,dx=red[0]-blue[0],dy=red[1]-blue[1];if(Math.abs(det)<1)continue;
+  pairs.push([c.i,c.j,(dx*by-dy*bx)/det,(ax*dy-ay*dx)/det]);
+ }
+ if(pairs.length<40)return null;let dot=0,size=0;for(const [i,j,x,y] of pairs){dot+=i*x+j*y;size+=i*i+j*j;}
+ const scale=dot/size,noise=Math.sqrt(pairs.reduce((s,[i,j,x,y])=>s+(x-scale*i)**2+(y-scale*j)**2,0)/pairs.length);
+ return noise>.06?null:scale/2;
 }
 // A usable fit follows the lines to within a few percent of the grid spacing.
 function lensVerdict(fit){if(!fit)return 'Grid not found. Fill the photo with one lens, keep it upright and sharp, and avoid reflections.';if(fit.error>.06)return 'The grid was found but does not fit a simple lens curve. Hold the camera centered and closer to the lens.';if(fit.k<-.3||fit.k>.5)return 'Measured distortion is outside the supported range.';return '';}
@@ -1387,11 +1411,12 @@ function choosePhoto(e,say){
  const input=document.createElement('input');input.type='file';input.accept='image/*';
  input.onchange=async()=>{const file=input.files[0];if(!file)return;try{
   say('Measuring lens…');await new Promise(r=>setTimeout(r,30));const applied=await api('/applied');if(!applied.ok)throw Error('Keep the game stream running while measuring');const k=lensK(e),w=Number(el('width').value),h=Number(el('height').value),S=1+Math.max(0,Math.min(.3,Number((await applied.json()).overscan)||0)),scale=[w*S/Math.min(w,Number(el(regionIds[e*2]).value)||w)/8,h*S/Math.min(h,Number(el(regionIds[e*2+1]).value)||h)/8];
-  const fit=fitLens(gridCrossings(await photoPixels(file)),scale,k),problem=lensVerdict(fit);if(problem)throw Error(problem);
-  const value=Math.round(fit.k*1000)/1000,text=(e?'Right':'Left')+' lens: '+value+' (now '+k+'), '+fit.points+' crossings, error '+(fit.error*100).toFixed(1)+'% of the grid spacing';
+  const shot=await photoPixels(file),crossings=gridCrossings(shot),fit=fitLens(crossings,scale,k),problem=lensVerdict(fit);if(problem)throw Error(problem);
+  const fringe=el(e?'optRCA':'optLCA'),oldFringe=opticalParams(e)[4],change=measureFringing(shot,crossings),newFringe=change===null?oldFringe:Math.max(-.08,Math.min(.08,Math.round((oldFringe+change)*1000)/1000));
+  const value=Math.round(fit.k*1000)/1000,text=(e?'Right':'Left')+' lens: '+value+' (now '+k+'), '+fit.points+' crossings, error '+(fit.error*100).toFixed(1)+'% of the grid spacing; color fringing '+(change===null?'could not be measured':newFringe+' (now '+oldFringe+')');
   if(!confirm(text+'. Apply?')){say(text+'. Not applied.');return;}
   backupSettings();if(!el('independentOptics').checked){el('leftDistortion').value=el('rightDistortion').value=el('distortion').value;el('independentOptics').checked=true;}
-  el(e?'rightDistortion':'leftDistortion').value=value;updateControls();for(const id of ['independentOptics',e?'rightDistortion':'leftDistortion'])el(id).dispatchEvent(new Event('change',{bubbles:true}));say(text+'. Applied; take another photo to confirm.');
+  el(e?'rightDistortion':'leftDistortion').value=value;fringe.value=newFringe;updateControls();for(const id of ['independentOptics',e?'rightDistortion':'leftDistortion',fringe.id])el(id).dispatchEvent(new Event('change',{bubbles:true}));say(text+'. Applied; take another photo to confirm.');
  }catch(error){say(error.message);}};input.click();
 }
 // ---- Lens grid: shown through the same correction as the game image ----
@@ -1400,6 +1425,7 @@ function lensGrid(a){
  if(!el('lensGrid').checked)return null;const w=a[0]*2,h=a[1];
  if(!lensGridCanvas||lensGridCanvas.width!==w||lensGridCanvas.height!==h){
   lensGridCanvas=document.createElement('canvas');lensGridCanvas.width=w;lensGridCanvas.height=h;const c=lensGridCanvas.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,w,h);
+//)HTML",R"HTML(
   for(let e=0;e<2;e++)for(let i=0;i<=16;i++){c.strokeStyle=i===8?'#ff5544':'#ffffff';c.lineWidth=2;const x=e*a[0]+Math.min(a[0]-1,Math.max(1,i*a[0]/16)),y=Math.min(h-1,Math.max(1,i*h/16));c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.moveTo(e*a[0],y);c.lineTo((e+1)*a[0],y);c.stroke();}
  }
  return lensGridCanvas;

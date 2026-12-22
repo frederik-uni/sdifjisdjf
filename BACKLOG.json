@@ -111,7 +111,7 @@
       "version": 76,
       "title": "Automatic optical calibration",
       "status": "partial",
-      "validation": "v128: distortion measured from a photo of the lens grid; exact on generated photos. Color fringing and lens position are still manual. Not tried with a real lens.",
+      "validation": "v128: distortion and color fringing measured from a photo of the lens grid; accurate on generated photos. Lens position is still manual. Not tried with a real lens.",
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {
