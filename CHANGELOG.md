@@ -10,6 +10,7 @@ Fixes
 - Windows CI uses vcpkg 2026.10.16 for build scripts, because the old one requests MSYS2 packages that no longer exist. Library versions are unchanged.
 - Removed shadowed variables and declared intended deprecated calls, which `/W4 /WX` would reject.
 - Media Foundation files build without the precompiled header, which removed types they need. Windows CI ends with a short error list.
+- `vcpkg.json` requests libdatachannel's `srtp` feature; without it the H.264 WebRTC classes are missing.
 
 Added
 - GPU motion estimation, motion-compensated frame interpolation, and movement correction using native depth.

@@ -28,7 +28,12 @@
         },
         "openvr",
         "libjpeg-turbo",
-        "libdatachannel",
+        {
+          "name": "libdatachannel",
+          "features": [
+            "srtp"
+          ]
+        },
         "openh264"
       ]
     }
