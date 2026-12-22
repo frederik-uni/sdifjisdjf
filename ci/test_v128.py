@@ -34,6 +34,13 @@ for(const [m,fringe,options] of [[0,0,{}],[.2,.012,{noise:12}],[.15,-.02,{tilt:[
 const blank=new Uint8ClampedArray(400*300*4).fill(90);A.equal(gridCrossings(gridPhoto(blank,400,300)),null);A(lensVerdict(null).startsWith('Grid not found'));
 let r=3;const mess=new Uint8ClampedArray(400*300*4).map(()=>(r=r*16807%2147483647)%256);A.notEqual(lensVerdict(fitLens(gridCrossings(gridPhoto(mess,400,300)),flat,0)),'');
 A.notEqual(lensVerdict({k:.1,error:.2}),'');A.notEqual(lensVerdict({k:.6,error:.01}),'');
+// Distortion center: found when it is off, silent when centered, tilted or noisy.
+for(const [cx,cy,m,noise,hint] of [[0,0,.2,0,''],[.12,0,.2,0,'12% right'],[-.1,.08,.25,0,'10% left and 8% down'],[0,0,.2,.004,''],[.1,0,0,0,'']]){
+ let q=9;const jitter=()=>((q=q*16807%2147483647)/2147483647-.5)*noise,points=[];
+ for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){if(!i||!j)continue;const a=i/8-cx,b=j/8-cy,f=1+m*(a*a+b*b),x=a*f,y=b*f,w=1+.08*x-.05*y;points.push({i,j,x:400+300*(x/w+jitter()),y:300+300*(y/w+jitter()),green:true});}
+ const fit=fitLens(points,flat,0),said=centerHint(fit);console.log('center true',cx,cy,'measured',fit.center.x.toFixed(3),fit.center.y.toFixed(3),said?'hint':'silent');
+ A(hint?said.includes(hint+' of the image center'):said==='',said);if(hint)A(Math.hypot(fit.center.x-cx,fit.center.y-cy)<.01);
+}
 // Spotlights.
 A(lightAimSignal({aim:1,fov:60})[0]>.9);A.equal(lightAimSignal({aim:.5,fov:60})[0],.25);A(lightAimSignal({aim:.9,fov:60})[0]>.6);A.equal(lightAimSignal({})[0],0);A.equal(lightAimSignal({aim:-2,fov:60})[0],0);
 // Sun.

@@ -11,8 +11,12 @@ Added
 - Scene report with nearby materials and active lights (`/scene-report`, controller only).
 - `discover_mac.py` prints the phone address, and `--find` lists services on the network.
 - `ci/rtc_v128.py` measures the receive-buffer hint with real WebRTC video.
+- Mac hardware encoding: `videotoolbox_encoder.py` encodes frames the plugin sends over loopback (opt-in).
+- Zero-copy encoding: both eyes stay on the GPU in shared textures up to the Media Foundation encoder (opt-in, falls back to readback).
+- Visible body in first person, and first person while riding, sitting, crafting and transformed, ported from Improved Camera SE NG (opt-in). Works with Skyrim 1.7.104, which the original does not support.
+- The lens photo reports an off-center distortion center. It is not applied, because a camera 1 mm off moves it by about 2 mm.
 
-Status: checked on macOS and in Chrome. The new Skyrim code has not been compiled for Windows or run in the game.
+Status: checked on macOS and in Chrome. Zero-copy encoding is untested on any GPU. The new Skyrim code has not been compiled for Windows or run in the game.
 
 ## v127
 Fixes

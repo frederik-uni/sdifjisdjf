@@ -111,7 +111,7 @@
       "version": 76,
       "title": "Automatic optical calibration",
       "status": "partial",
-      "validation": "v128: distortion and color fringing measured from a photo of the lens grid; accurate on generated photos. Lens position is still manual. Not tried with a real lens.",
+      "validation": "v128: distortion and color fringing measured from a photo of the lens grid; accurate on generated photos. An off-center lens is only reported, because one photo cannot tell it from an off-center camera. Not tried with a real lens.",
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {
@@ -223,7 +223,7 @@
       "version": 82,
       "title": "Apple VideoToolbox integration",
       "status": "partial",
-      "validation": "v128: probe compiled and run on an Apple silicon Mac; the hardware encoder returned an H.264 frame. Game video is not connected to it.",
+      "validation": "v128: Mac helper and plugin client run together on an Apple silicon Mac over loopback; output decoded correctly at 1700x850 and 4096x2048. Not tried from Skyrim in CrossOver.",
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {
@@ -246,8 +246,8 @@
       "id": "84-1",
       "version": 84,
       "title": "Zero-copy encoding",
-      "status": "open",
-      "validation": "Open: needs a GPU encoder sharing the game device; cannot be developed without Windows hardware.",
+      "status": "partial",
+      "validation": "v128: opt-in shared-texture path to Media Foundation with fallback. Ring and fallback logic tested with stand-in types; not compiled on Windows or run on a GPU.",
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {

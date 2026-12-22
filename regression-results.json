@@ -1,5 +1,10 @@
 [
   {
+    "test": "test_first_person.py",
+    "status": "pass",
+    "output": "First-person body checks passed\n"
+  },
+  {
     "test": "test_native_ui.py",
     "status": "pass",
     "output": "Native UI syntax passed\n"
@@ -7,7 +12,7 @@
   {
     "test": "test_package.py",
     "status": "pass",
-    "output": "Packaged 26 files: /private/var/folders/yc/tljtlrbn2g15fgr62zbn92m80000gn/T/tmp57mi8h5q/package\n..\n----------------------------------------------------------------------\nRan 2 tests in 0.014s\n\nOK\n"
+    "output": "Packaged 28 files: /private/var/folders/yc/tljtlrbn2g15fgr62zbn92m80000gn/T/tmpgezl8k9g/package\n..\n----------------------------------------------------------------------\nRan 2 tests in 0.022s\n\nOK\n"
   },
   {
     "test": "test_perception.py",
@@ -93,6 +98,21 @@
     "test": "test_v118.py",
     "status": "pass",
     "output": "v118 recovery integration source checks passed\n"
+  },
+  {
+    "test": "test_v126.py",
+    "status": "pass",
+    "output": "v126 portable tests passed\nv126 feature tests passed\n"
+  },
+  {
+    "test": "test_v127.py",
+    "status": "pass",
+    "output": "v127 feature tests passed\n"
+  },
+  {
+    "test": "test_v128.py",
+    "status": "pass",
+    "output": "plain screen true 0 measured -0.000 points 196 error 0.001\nmild true 0.12 measured 0.120 points 196 error 0.001\nstrong, tilted true 0.3 measured 0.300 points 183 error 0.001\nalready corrected true 0.22 measured 0.220 points 196 error 0.001\nhalf corrected true 0.25 measured 0.250 points 196 error 0.001\nbarrel true -0.1 measured -0.100 points 196 error 0.001\nfringing true 0 measured 0.0000 lens -0.000\nfringing true 0.012 measured 0.0120 lens 0.200\nfringing true -0.02 measured -0.0199 lens 0.150\nfringing true 0.03 measured 0.0299 lens 0.299\nfringing true -0.03 measured -0.0301 lens 0.000\nfringing true 0.035 measured 0.0349 lens 0.000\ncenter true 0 0 measured 0.000 0.000 silent\ncenter true 0.12 0 measured 0.120 0.000 hint\ncenter true -0.1 0.08 measured -0.100 0.080 hint\ncenter true 0 0 measured 0.001 0.001 silent\ncenter true 0.1 0 measured -0.094 0.059 silent\nv128 lens, light and scene checks passed\n"
   },
   {
     "test": "test_v18.py",
@@ -478,5 +498,10 @@
     "test": "test_world_ui.py",
     "status": "pass",
     "output": "World signal mapping passed\n"
+  },
+  {
+    "test": "test_zero_copy.py",
+    "status": "pass",
+    "output": "shared texture ring checks passed\n"
   }
 ]

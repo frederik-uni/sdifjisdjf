@@ -16,6 +16,7 @@
 #include "ControllerLease.h"
 #include "GpuDepth.h"
 #include "GpuNv12.h"
+#include "GpuShare.h"
 #include "StereoI420.h"
 #include "WebSocket.h"
 #include <winsock2.h>
@@ -44,6 +45,7 @@ namespace {
 using phonevr::HealthEvent;
 void health(HealthEvent e) noexcept {phonevr::runtimeHealth().record(e);}
 using Clock = std::chrono::steady_clock;
+struct SharedPair;
 struct State {
     std::mutex lock;
     std::mutex lifecycle;
@@ -69,6 +71,8 @@ struct State {
     Serials eyeSerial{}; Cameras eyeCamera{}; PairInfo pairInfo{};
     bool eyePlanar[2]{}, pairPlanar=false, gpuNv12=false, gpuNv12Failed=false, gpuDepth=false;
     unsigned long long encodedPairs=0,unsentPairs=0;
+    // Newest stereo texture for an encoder on the GPU; replaces `pair` while sharing works.
+    std::shared_ptr<SharedPair> sharedPair; unsigned long long sharedSequence=0;
     std::array<std::array<float,4>,2> eyePose{}, pairPose{};
     unsigned actualWidth=0,actualHeight=0;
     unsigned actualFormat=0,actualSamples=0;
@@ -87,6 +91,16 @@ struct State {
     HWND window=nullptr;
     std::array<float,4> pose{1,0,0,0}; std::array<float,3> position{}; Clock::time_point poseTime{};
 };
+struct SharedPair : phonevideo::SharedStereo {
+    unsigned generation=0,width=0,height=0;
+    bool has[2]{};
+    Clock::time_point at[2]{};
+    std::array<std::array<float,4>,2> poses{};
+    State::Serials serials{};
+    State::Cameras cameras{};
+};
+// Requires State::lock.
+bool sharedCurrent(const State& s){return s.sharedPair&&s.sharedSequence==s.sequence&&s.sharedPair->generation==s.generation;}
 State& state(){ static auto* s=new State; return *s; }
 double clockMs(Clock::time_point t){return std::chrono::duration<double,std::milli>(t.time_since_epoch()).count();}
 std::string cameraJson(const cameramath::Camera& c){
@@ -119,7 +133,9 @@ std::vector<unsigned char> jpeg(const std::vector<unsigned char>& pixels,unsigne
 struct DepthReadback { ComPtr<ID3D11Texture2D> texture; bool pending=false; unsigned format=0,generation=0,side=32,width=0,height=0,revision=0; bool right=false; std::array<float,2> planes{}; Clock::time_point captured{}; ComPtr<ID3D11Device> device; unsigned long long serial=0; cameramath::Camera camera{}; phonedepth::Reducer reducer; };
 DepthReadback& depthReadback(){static auto* r=new DepthReadback;return *r;}
 struct Slot { ComPtr<ID3D11Texture2D> texture,nv12; bool pending=false,right=false,rgba=false,planar=false; cameramath::Camera camera{}; unsigned generation=0; unsigned long long serial=0; std::array<float,4> pose{}; Clock::time_point captured{}; };
-struct Readback { Slot slots[3]; ComPtr<ID3D11Device> device; unsigned w=0,h=0; DXGI_FORMAT format=DXGI_FORMAT_UNKNOWN; unsigned long long serial=0, latest[2]{}; phonevideo::Nv12Processor processor; };
+struct Readback { Slot slots[3]; ComPtr<ID3D11Device> device; unsigned w=0,h=0; DXGI_FORMAT format=DXGI_FORMAT_UNKNOWN; unsigned long long serial=0, latest[2]{}; phonevideo::Nv12Processor processor;
+    // Shared textures: one is filled, some wait for the GPU, the encoder may hold the newest two.
+    std::array<std::shared_ptr<SharedPair>,6> ring; std::shared_ptr<SharedPair> filling; std::deque<std::shared_ptr<SharedPair>> waiting; ComPtr<ID3D11Texture2D> eyeNv12; };
 Readback& readback(){static auto* r=new Readback;return *r;}
 bool sendall(SOCKET c,const char* p,size_t n){auto deadline=Clock::now()+std::chrono::seconds(3);while(n){if(!state().running||Clock::now()>=deadline)return false;int k=send(c,p,static_cast<int>(std::min<size_t>(n,65536)),0);if(k<=0)return false;p+=k;n-=static_cast<size_t>(k);}return true;}
 void reply(SOCKET c,const char* status,const char* type,const char* p,size_t n,std::string_view extra={}){auto h=std::format("HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n{}\r\n",status,type,n,extra);if(sendall(c,h.data(),h.size()))sendall(c,p,n);}
@@ -1374,6 +1390,13 @@ function perspectiveError(from,to){
  const q=solveLinear(m,v);if(!q)return Infinity;let sum=0;
  from.forEach(([x,y],k)=>{const w=q[6]*x+q[7]*y+1;sum+=((q[0]*x+q[1]*y+q[2])/w-to[k][0])**2+((q[3]*x+q[4]*y+q[5])/w-to[k][1])**2;});return Math.sqrt(sum/from.length);
 }
+// Where the distortion is centered, fitted together with its strength.
+function lensCenter(screen,photo,k){
+ const error=([m,x,y])=>perspectiveError(screen.map(([u,v])=>{const a=u-x,b=v-y,f=1+m*(a*a+b*b);return [a*f,b*f];}),photo);
+ let best=[k,0,0],low=error(best);
+ for(let step=.08;step>.0004;step/=2)for(let moved=true,n=0;moved&&n<40;n++){moved=false;for(let i=0;i<3;i++)for(const s of [step,-step]){const next=[...best];next[i]+=s;if(Math.abs(next[i])>.7)continue;const e=error(next);if(e<low){low=e;best=next;moved=true;break;}}}
+ return {k:best[0],x:best[1],y:best[2],error:low};
+}
 // scale: grid step in lens-region halves for both axes; k: distortion setting while the photo was taken.
 function fitLens(crossings,scale,k){
  crossings=crossings?.filter(c=>c.green);
@@ -1384,8 +1407,8 @@ function fitLens(crossings,scale,k){
  if(screen.length<60)return null;const bend=m=>screen.map(([u,v])=>{const f=1+m*(u*u+v*v);return [u*f,v*f];}),error=m=>perspectiveError(bend(m),photo);
  let best=-.3;for(let m=-.3;m<=.6001;m+=.05)if(error(m)<error(best))best=m;
  let lo=best-.05,hi=best+.05;for(let i=0;i<30;i++){const a=lo+(hi-lo)*.382,b=lo+(hi-lo)*.618;if(error(a)<error(b))hi=b;else lo=a;}
- const m=(lo+hi)/2,spacing=size/Math.sqrt(crossings.reduce((s,c)=>s+c.i*c.i+c.j*c.j,0)/crossings.length);
- return {k:m,error:error(m)*size/spacing,before:error(k)*size/spacing,points:screen.length};
+ const m=(lo+hi)/2,center=lensCenter(screen,photo,m),spacing=size/Math.sqrt(crossings.reduce((s,c)=>s+c.i*c.i+c.j*c.j,0)/crossings.length);
+ return {k:m,error:error(m)*size/spacing,before:error(k)*size/spacing,points:screen.length,center:{x:center.x,y:center.y,k:center.k,error:center.error*size/spacing}};
 }
 // How much larger red appears than blue, as the change needed in the fringing setting; null when unclear.
 function measureFringing(p,crossings){
@@ -1402,6 +1425,12 @@ function measureFringing(p,crossings){
 }
 // A usable fit follows the lines to within a few percent of the grid spacing.
 function lensVerdict(fit){if(!fit)return 'Grid not found. Fill the photo with one lens, keep it upright and sharp, and avoid reflections.';if(fit.error>.06)return 'The grid was found but does not fit a simple lens curve. Hold the camera centered and closer to the lens.';if(fit.k<-.3||fit.k>.5)return 'Measured distortion is outside the supported range.';return '';}
+// Hint only: 1 mm of camera offset moves this center by about 2 mm, so one photo cannot tell it from a displaced lens.
+function centerHint(fit){
+ const c=fit.center;if(!c||c.error>fit.error*.75||Math.hypot(c.x,c.y)<.05)return '';
+ const part=(v,a,b)=>Math.abs(v)<.03?'':Math.round(Math.abs(v)*100)+'% '+(v>0?a:b),where=[part(c.x,'right','left'),part(c.y,'down','up')].filter(Boolean).join(' and ');
+ return '. Distortion center is '+where+' of the image center: move the camera to the middle of the lens and repeat; if it stays, the image position needs adjusting';
+}
 async function photoPixels(file){
  const image=await createImageBitmap(file),f=Math.min(1,1200/Math.max(image.width,image.height)),c=document.createElement('canvas');c.width=Math.round(image.width*f);c.height=Math.round(image.height*f);
  const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(image,0,0,c.width,c.height);image.close();return gridPhoto(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);
@@ -1413,7 +1442,8 @@ function choosePhoto(e,say){
   say('Measuring lens…');await new Promise(r=>setTimeout(r,30));const applied=await api('/applied');if(!applied.ok)throw Error('Keep the game stream running while measuring');const k=lensK(e),w=Number(el('width').value),h=Number(el('height').value),S=1+Math.max(0,Math.min(.3,Number((await applied.json()).overscan)||0)),scale=[w*S/Math.min(w,Number(el(regionIds[e*2]).value)||w)/8,h*S/Math.min(h,Number(el(regionIds[e*2+1]).value)||h)/8];
   const shot=await photoPixels(file),crossings=gridCrossings(shot),fit=fitLens(crossings,scale,k),problem=lensVerdict(fit);if(problem)throw Error(problem);
   const fringe=el(e?'optRCA':'optLCA'),oldFringe=opticalParams(e)[4],change=measureFringing(shot,crossings),newFringe=change===null?oldFringe:Math.max(-.08,Math.min(.08,Math.round((oldFringe+change)*1000)/1000));
-  const value=Math.round(fit.k*1000)/1000,text=(e?'Right':'Left')+' lens: '+value+' (now '+k+'), '+fit.points+' crossings, error '+(fit.error*100).toFixed(1)+'% of the grid spacing; color fringing '+(change===null?'could not be measured':newFringe+' (now '+oldFringe+')');
+  const value=Math.round(fit.k*1000)/1000,text=(e?'Right':'Left')+' lens: '+value+' (now '+k+'), '+fit.points+' crossings, error '+(fit.error*100).toFixed(1)+'% of the grid spacing; color fringing '+(change===null?'could not be measured':newFringe+' (now '+oldFringe+')')+centerHint(fit);
+//)HTML",R"HTML(
   if(!confirm(text+'. Apply?')){say(text+'. Not applied.');return;}
   backupSettings();if(!el('independentOptics').checked){el('leftDistortion').value=el('rightDistortion').value=el('distortion').value;el('independentOptics').checked=true;}
   el(e?'rightDistortion':'leftDistortion').value=value;fringe.value=newFringe;updateControls();for(const id of ['independentOptics',e?'rightDistortion':'leftDistortion',fringe.id])el(id).dispatchEvent(new Event('change',{bubbles:true}));say(text+'. Applied; take another photo to confirm.');
@@ -1425,7 +1455,6 @@ function lensGrid(a){
  if(!el('lensGrid').checked)return null;const w=a[0]*2,h=a[1];
  if(!lensGridCanvas||lensGridCanvas.width!==w||lensGridCanvas.height!==h){
   lensGridCanvas=document.createElement('canvas');lensGridCanvas.width=w;lensGridCanvas.height=h;const c=lensGridCanvas.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,w,h);
-//)HTML",R"HTML(
   for(let e=0;e<2;e++)for(let i=0;i<=16;i++){c.strokeStyle=i===8?'#ff5544':'#ffffff';c.lineWidth=2;const x=e*a[0]+Math.min(a[0]-1,Math.max(1,i*a[0]/16)),y=Math.min(h-1,Math.max(1,i*h/16));c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.moveTo(e*a[0],y);c.lineTo((e+1)*a[0],y);c.stroke();}
  }
  return lensGridCanvas;
@@ -1703,6 +1732,7 @@ void serve(SOCKET c){
         static unsigned cachedGeneration=0;static unsigned long long cachedSequence=0;static std::vector<unsigned char> encoded;
         std::vector<unsigned char> b;bool planar=false;unsigned w=0,h=0,quality=80,generation=0;unsigned long long sequence=0;
         {std::lock_guard l(s.lock);if(s.width&&Clock::now()<s.expires){if(path=="/frame")s.expires=Clock::now()+std::chrono::seconds(3);if(!s.pair.empty()){w=s.width;h=s.height;quality=s.quality;generation=s.generation;sequence=s.sequence;if(encoded.empty()||generation!=cachedGeneration||sequence!=cachedSequence){b=s.pair;planar=s.pairPlanar;}}}}
+        if(!w&&phonevideo::sharedFramesWanted()){msg(c,"409 Conflict","Preview is unavailable while zero-copy encoding is active");return;}
         if(!w){msg(c,"409 Conflict","No matching stereo frame; check game resolution or restart stream");return;}
         if(planar&&!b.empty()){std::vector<unsigned char> bgra;if(!phonevideo::i420ToBgra(b,w*2,h,bgra))bgra.clear();b=std::move(bgra);}
         if(!b.empty()){encoded=jpeg(b,w*2,h,quality);cachedGeneration=generation;cachedSequence=sequence;}
@@ -1717,7 +1747,7 @@ void invalidateRtcSession(){
     s.rtcActive=false;s.expires={};s.sentAt={};s.frameHistory.clear();
     s.pair.clear();s.pairAt={};s.fresh[0]=s.fresh[1]=false;s.poseTime={};++s.generation;
 }
-void encodeLoop(){unsigned long long sent=0;unsigned lastGeneration=0;bool wasExpired=false;while(state().running){try{std::lock_guard gate(videoGate);auto& s=state();std::vector<unsigned char> b;unsigned w=0,h=0,generation=0;unsigned long long sequence=0;std::array<std::array<float,4>,2> poses{};State::PairInfo info{};bool planar=false;bool expired;{std::lock_guard l(s.lock);expired=Clock::now()>=s.expires;if(!expired&&s.rtcActive&&(s.sequence!=sent||s.generation!=lastGeneration)&&!s.pair.empty()){sent=sequence=s.sequence;lastGeneration=generation=s.generation;b=s.pair;w=s.width;h=s.height;poses=s.pairPose;info=s.pairInfo;planar=s.pairPlanar;}}if(expired){if(!wasExpired){phonevideo::stop();std::lock_guard l(s.lock);s.rtcActive=false;s.sentAt={};s.frameHistory.clear();}wasExpired=true;lastGeneration=0;sent=0;}else {wasExpired=false;}if(!expired&&!b.empty()){auto result=planar?phonevideo::frameI420(b,w*2,h):phonevideo::frame(b,w*2,h);{std::lock_guard l(s.lock);++(result.sent?s.encodedPairs:s.unsentPairs);}if(!result.sent)health(HealthEvent::encoderNotSent);if(result.sent){std::string metadata;{std::lock_guard l(s.lock);if(s.generation==generation&&s.rtcActive){s.sentGeneration=generation;s.sentSequence=sequence;s.sentRtp=result.rtpTimestamp;s.sentProcessingMs=result.processingMs;s.sentPose=poses;s.sentInfo=info;s.sentAt=Clock::now();s.frameHistory.push_back({generation,result.rtpTimestamp,sequence,result.processingMs,s.sentAt,poses,info});while(s.frameHistory.size()>128)s.frameHistory.pop_front();if(poseDelta(poses[0],poses[1])>=0){metadata=frameJson(s.frameHistory.back());}}}if(!metadata.empty())phonevideo::sendMetadata(metadata);}}}catch(...){health(HealthEvent::encoderException);std::lock_guard gate(videoGate);invalidateRtcSession();lastGeneration=0;sent=0;}std::this_thread::sleep_for(std::chrono::milliseconds(5));}}
+void encodeLoop(){unsigned long long sent=0;unsigned lastGeneration=0;bool wasExpired=false;while(state().running){try{std::lock_guard gate(videoGate);auto& s=state();std::vector<unsigned char> b;unsigned w=0,h=0,generation=0;unsigned long long sequence=0;std::array<std::array<float,4>,2> poses{};State::PairInfo info{};bool planar=false;std::shared_ptr<SharedPair> shared;bool expired;{std::lock_guard l(s.lock);expired=Clock::now()>=s.expires;if(!expired&&s.rtcActive&&(s.sequence!=sent||s.generation!=lastGeneration)&&(!s.pair.empty()||sharedCurrent(s))){if(sharedCurrent(s))shared=s.sharedPair;sent=sequence=s.sequence;lastGeneration=generation=s.generation;b=s.pair;w=s.width;h=s.height;poses=s.pairPose;info=s.pairInfo;planar=s.pairPlanar;}}if(expired){if(!wasExpired){phonevideo::stop();std::lock_guard l(s.lock);s.rtcActive=false;s.sentAt={};s.frameHistory.clear();}wasExpired=true;lastGeneration=0;sent=0;}else {wasExpired=false;}if(!expired&&(!b.empty()||shared)){auto result=shared?phonevideo::frameShared(shared->frame,w*2,h):planar?phonevideo::frameI420(b,w*2,h):phonevideo::frame(b,w*2,h);{std::lock_guard l(s.lock);++(result.sent?s.encodedPairs:s.unsentPairs);}if(!result.sent)health(HealthEvent::encoderNotSent);if(result.sent){std::string metadata;{std::lock_guard l(s.lock);if(s.generation==generation&&s.rtcActive){s.sentGeneration=generation;s.sentSequence=sequence;s.sentRtp=result.rtpTimestamp;s.sentProcessingMs=result.processingMs;s.sentPose=poses;s.sentInfo=info;s.sentAt=Clock::now();s.frameHistory.push_back({generation,result.rtpTimestamp,sequence,result.processingMs,s.sentAt,poses,info});while(s.frameHistory.size()>128)s.frameHistory.pop_front();if(poseDelta(poses[0],poses[1])>=0){metadata=frameJson(s.frameHistory.back());}}}if(!metadata.empty())phonevideo::sendMetadata(metadata);}}}catch(...){health(HealthEvent::encoderException);std::lock_guard gate(videoGate);invalidateRtcSession();lastGeneration=0;sent=0;}std::this_thread::sleep_for(std::chrono::milliseconds(5));}}
 void run() noexcept {
     auto& s=state();
     phonevr::ScopeExit reset([&]() noexcept {s.running=false;});
@@ -1746,9 +1776,46 @@ void run() noexcept {
 }
 std::array<float,4> headPose() noexcept {auto& s=state();std::lock_guard l(s.lock);if(Clock::now()>=s.expires||Clock::now()-s.poseTime>std::chrono::milliseconds(350))return {1,0,0,0};return s.pose;}
 std::array<float,3> headPosition() noexcept {auto& s=state();std::lock_guard l(s.lock);if(Clock::now()>=s.expires||Clock::now()-s.poseTime>std::chrono::milliseconds(350))return {};return s.position;}
-void start(){auto& s=state();std::lock_guard lifecycle(s.lifecycle);if(s.running||!std::filesystem::exists("Data/SKSE/Plugins/PhoneVR.enable"))return;if(s.worker.joinable())s.worker.join();s.token.clear();s.headsetToken.clear();try{auto p=prefsPath();s.independent=GetPrivateProfileIntW(L"Display",L"bPhoneVRIndependent",0,p.c_str())==1;}catch(...){s.independent=false;}unsigned char random[16]{};if(BCryptGenRandom(nullptr,random,static_cast<ULONG>(sizeof(random)),BCRYPT_USE_SYSTEM_PREFERRED_RNG)!=0)return;for(auto v:random)s.token+=std::format("{:02x}",v);try{auto p=std::filesystem::path("Data/SKSE/Plugins/PhoneVR-token.txt");std::ifstream in(p);std::string saved;std::getline(in,saved);if(saved.size()==32&&saved.find_first_not_of("0123456789abcdef")==std::string::npos)s.token=saved;else{std::ofstream out(p,std::ios::trunc);out<<s.token;}}catch(...){}if(BCryptGenRandom(nullptr,random,static_cast<ULONG>(sizeof(random)),BCRYPT_USE_SYSTEM_PREFERRED_RNG)!=0)return;for(auto v:random)s.headsetToken+=std::format("{:02x}",v);try{auto p=std::filesystem::path("Data/SKSE/Plugins/PhoneVR-headset-token.txt");std::ifstream in(p);std::string saved;std::getline(in,saved);if(saved.size()==32&&saved!=s.token&&saved.find_first_not_of("0123456789abcdef")==std::string::npos)s.headsetToken=saved;else{std::ofstream out(p,std::ios::trunc);out<<s.headsetToken;out.close();if(!out)return;}}catch(...){return;}if(s.token==s.headsetToken){logger::warn("PhoneVR credential collision; startup refused");return;}std::lock_guard renderLock(s.lock);s.sparsePresent=std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-sparse-present.enable");s.depthRead=std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-depth.enable");s.gpuNv12=std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-gpu-nv12.enable");s.gpuNv12Failed=false;phonevideo::configure(std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-hardware-encoder.enable"),std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-adaptive-bitrate.enable"));s.running=true;try{s.worker=std::thread(run);}catch(...){s.running=false;logger::warn("PhoneVR worker creation failed");}}
+void start(){auto& s=state();std::lock_guard lifecycle(s.lifecycle);if(s.running||!std::filesystem::exists("Data/SKSE/Plugins/PhoneVR.enable"))return;if(s.worker.joinable())s.worker.join();s.token.clear();s.headsetToken.clear();try{auto p=prefsPath();s.independent=GetPrivateProfileIntW(L"Display",L"bPhoneVRIndependent",0,p.c_str())==1;}catch(...){s.independent=false;}unsigned char random[16]{};if(BCryptGenRandom(nullptr,random,static_cast<ULONG>(sizeof(random)),BCRYPT_USE_SYSTEM_PREFERRED_RNG)!=0)return;for(auto v:random)s.token+=std::format("{:02x}",v);try{auto p=std::filesystem::path("Data/SKSE/Plugins/PhoneVR-token.txt");std::ifstream in(p);std::string saved;std::getline(in,saved);if(saved.size()==32&&saved.find_first_not_of("0123456789abcdef")==std::string::npos)s.token=saved;else{std::ofstream out(p,std::ios::trunc);out<<s.token;}}catch(...){}if(BCryptGenRandom(nullptr,random,static_cast<ULONG>(sizeof(random)),BCRYPT_USE_SYSTEM_PREFERRED_RNG)!=0)return;for(auto v:random)s.headsetToken+=std::format("{:02x}",v);try{auto p=std::filesystem::path("Data/SKSE/Plugins/PhoneVR-headset-token.txt");std::ifstream in(p);std::string saved;std::getline(in,saved);if(saved.size()==32&&saved!=s.token&&saved.find_first_not_of("0123456789abcdef")==std::string::npos)s.headsetToken=saved;else{std::ofstream out(p,std::ios::trunc);out<<s.headsetToken;out.close();if(!out)return;}}catch(...){return;}if(s.token==s.headsetToken){logger::warn("PhoneVR credential collision; startup refused");return;}std::lock_guard renderLock(s.lock);s.sparsePresent=std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-sparse-present.enable");s.depthRead=std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-depth.enable");s.gpuNv12=std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-gpu-nv12.enable");s.gpuNv12Failed=false;phonevideo::configureAcceleration(std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-videotoolbox.enable"),std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-zero-copy.enable"));phonevideo::configure(std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-hardware-encoder.enable"),std::filesystem::exists("Data/SKSE/Plugins/PhoneVR-adaptive-bitrate.enable"));s.running=true;try{s.worker=std::thread(run);}catch(...){s.running=false;logger::warn("PhoneVR worker creation failed");}}
 bool independentTiming() noexcept {auto& s=state();return s.running.load()&&s.independent.load();}
-void stop(){auto& s=state();std::lock_guard lifecycle(s.lifecycle);s.running=false;if(s.worker.joinable())s.worker.join();std::lock_guard l(s.lock);s.expires={};s.rtcActive=false;++s.generation;s.frameHistory.clear();s.sentAt={};s.poseTime={};s.fresh[0]=s.fresh[1]=false;std::vector<unsigned char>().swap(s.pair);for(auto& eye:s.eyes)std::vector<unsigned char>().swap(eye);readback()=Readback{};depthReadback()=DepthReadback{};s.eyeDepth={};}
+void stop(){auto& s=state();std::lock_guard lifecycle(s.lifecycle);s.running=false;if(s.worker.joinable())s.worker.join();std::lock_guard l(s.lock);s.expires={};s.rtcActive=false;++s.generation;s.frameHistory.clear();s.sentAt={};s.poseTime={};s.fresh[0]=s.fresh[1]=false;s.sharedPair.reset();std::vector<unsigned char>().swap(s.pair);for(auto& eye:s.eyes)std::vector<unsigned char>().swap(eye);readback()=Readback{};depthReadback()=DepthReadback{};s.eyeDepth={};}
+namespace {
+// Publish pairs the GPU has finished. Render thread, State::lock held.
+HRESULT publishShared(State& s,Readback& r,ID3D11DeviceContext* ctx){
+    while(!r.waiting.empty()){
+        const auto hr=phonevideo::pollGpuNv12(ctx,r.waiting.front()->done.Get());
+        if(hr==S_FALSE)return S_OK;
+        if(FAILED(hr))return hr;
+        auto pair=std::move(r.waiting.front());r.waiting.pop_front();
+        if(pair->generation!=s.generation)continue;
+        s.pairSkewMs=std::abs(std::chrono::duration<double,std::milli>(pair->at[0]-pair->at[1]).count());
+        s.pairInfo={pair->serials,pair->cameras,clockMs(std::min(pair->at[0],pair->at[1]))};s.pairPose=pair->poses;
+        s.pair.clear();s.sharedPair=std::move(pair);s.sharedSequence=++s.sequence;s.pairAt=Clock::now();
+    }
+    return S_OK;
+}
+// Convert this eye into the texture being filled. S_FALSE means every texture is still in use.
+HRESULT shareEye(State& s,Readback& r,ID3D11Device* dev,ID3D11DeviceContext* ctx,ID3D11Texture2D* src,bool right,const std::array<float,4>& pose){
+    auto hr=publishShared(s,r,ctx);if(FAILED(hr))return hr;
+    if(r.filling&&r.filling->generation!=s.generation)r.filling.reset();
+    if(!r.filling){
+        // Only the ring still refers to a texture that is neither waiting, published nor being encoded.
+        for(auto& entry:r.ring){
+            if(!entry){auto made=std::make_shared<SharedPair>();hr=phonevideo::createSharedStereo(dev,s.width,s.height,*made);if(FAILED(hr))return hr;entry=std::move(made);}
+            if(entry.use_count()==1){r.filling=entry;break;}
+        }
+        if(!r.filling)return S_FALSE;
+        r.filling->generation=s.generation;r.filling->has[0]=r.filling->has[1]=false;
+    }
+    hr=phonevideo::convertGpuNv12(ctx,src,r.eyeNv12,&r.processor);if(FAILED(hr))return hr;
+    ctx->CopySubresourceRegion(r.filling->texture.Get(),0,right?s.width:0,0,0,r.eyeNv12.Get(),0,nullptr);
+    const unsigned e=right?1:0;auto& pair=*r.filling;
+    pair.has[e]=true;pair.at[e]=Clock::now();pair.poses[e]=pose;pair.serials[e]=++r.serial;pair.cameras[e]=worldsignals::captureCamera(right);
+    if(!pair.has[0]||!pair.has[1])return S_OK;
+    if(const int old=stereotiming::discard(pair.at[0],pair.at[1],Clock::now());old>=0){pair.has[old]=false;++s.rejectedPairs;return S_OK;}
+    ctx->End(pair.done.Get());ctx->Flush();r.waiting.push_back(std::move(r.filling));r.filling.reset();return S_OK;
+}
+}
 bool capture(void* ptr,bool right,const std::array<float,4>& pose) noexcept {try{
     auto& s=state();if(!s.running||!ptr)return false;std::unique_lock l(s.lock,std::try_to_lock);if(!l){health(HealthEvent::captureBusy);return false;}if(!s.running)return false;
     auto* swap=reinterpret_cast<IDXGISwapChain*>(ptr);DXGI_SWAP_CHAIN_DESC sd{};const bool descOK=SUCCEEDED(swap->GetDesc(&sd));if(descOK)s.window=sd.OutputWindow;ComPtr<ID3D11Texture2D> src;if(FAILED(swap->GetBuffer(0,IID_PPV_ARGS(&src)))){health(HealthEvent::surfaceUnavailable);return false;}D3D11_TEXTURE2D_DESC d{};src->GetDesc(&d);if(s.actualWidth!=d.Width||s.actualHeight!=d.Height||s.actualFormat!=static_cast<unsigned>(d.Format)||s.actualSamples!=d.SampleDesc.Count){
@@ -1757,7 +1824,7 @@ bool capture(void* ptr,bool right,const std::array<float,4>& pose) noexcept {try
         s.sentAt={};s.frameHistory.clear();s.eyeDepth={};s.eyeProbe={};
         s.depthValid=s.depthWidth=s.depthHeight=s.depthFormat=s.depthSamples=0;s.depthMin=s.depthMax=0;
         s.inventory={};s.inventoryAt={};readback()=Readback{};depthReadback()=DepthReadback{};
-    }s.actualWidth=d.Width;s.actualHeight=d.Height;s.actualFormat=static_cast<unsigned>(d.Format);s.actualSamples=d.SampleDesc.Count;if(Clock::now()>=s.expires){s.fresh[0]=s.fresh[1]=false;if(readback().device)readback()=Readback{};if(depthReadback().device)depthReadback()=DepthReadback{};return false;}if(d.Width!=s.width||d.Height!=s.height||d.SampleDesc.Count!=1){health(HealthEvent::incompatibleSurface);return false;}
+    }s.actualWidth=d.Width;s.actualHeight=d.Height;s.actualFormat=static_cast<unsigned>(d.Format);s.actualSamples=d.SampleDesc.Count;if(Clock::now()>=s.expires){s.fresh[0]=s.fresh[1]=false;s.sharedPair.reset();if(readback().device)readback()=Readback{};if(depthReadback().device)depthReadback()=DepthReadback{};return false;}if(d.Width!=s.width||d.Height!=s.height||d.SampleDesc.Count!=1){health(HealthEvent::incompatibleSurface);return false;}
     bool rgba=d.Format==DXGI_FORMAT_R8G8B8A8_UNORM||d.Format==DXGI_FORMAT_R8G8B8A8_UNORM_SRGB; if(!rgba&&d.Format!=DXGI_FORMAT_B8G8R8A8_UNORM&&d.Format!=DXGI_FORMAT_B8G8R8A8_UNORM_SRGB){health(HealthEvent::incompatibleSurface);return false;}
     ComPtr<ID3D11Device> dev;src->GetDevice(&dev);ComPtr<ID3D11DeviceContext> ctx;dev->GetImmediateContext(&ctx);auto& r=readback();
     // Invalidate the previous device before issuing either depth or color copies.
@@ -1823,7 +1890,14 @@ bool capture(void* ptr,bool right,const std::array<float,4>& pose) noexcept {try
     if(s.fresh[0]&&s.fresh[1]){s.pairSkewMs=std::abs(std::chrono::duration<double,std::milli>(s.eyeAt[0]-s.eyeAt[1]).count());s.pairPlanar=s.eyePlanar[0];s.pairInfo={s.eyeSerial,s.eyeCamera,clockMs(std::min(s.eyeAt[0],s.eyeAt[1]))};
         if(s.pairPlanar)phonevideo::stereoI420(s.eyes[0],s.eyes[1],s.width,s.height,s.pair);else{s.pair.resize(static_cast<size_t>(s.width)*s.height*8);for(unsigned y=0;y<s.height;++y)for(unsigned e=0;e<2;++e)memcpy(s.pair.data()+(static_cast<size_t>(y)*2*s.width+e*s.width)*4,s.eyes[e].data()+static_cast<size_t>(y)*s.width*4,static_cast<size_t>(s.width)*4);}
         s.fresh[0]=s.fresh[1]=false;++s.sequence;s.pairAt=Clock::now();s.pairPose=s.eyePose;}
-    bool copied=false;for(auto& slot:r.slots){if(slot.pending)continue;
+    bool copied=false,sharing=s.rtcActive&&phonevideo::sharedFramesWanted();
+    if(sharing){
+        const auto hr=shareEye(s,r,dev.Get(),ctx.Get(),src.Get(),right,pose);
+        if(FAILED(hr)){sharing=false;phonevideo::rejectSharedFrames();r.waiting.clear();r.filling.reset();for(auto& entry:r.ring)entry.reset();logger::info("PhoneVR zero-copy encoding unavailable ({:08x}); using readback",static_cast<unsigned>(hr));}
+        else if(hr==S_OK){copied=true;if(depthSubmitted)dr.serial=r.serial;}
+    }
+    if(!sharing)s.sharedPair.reset();
+    if(!sharing)for(auto& slot:r.slots){if(slot.pending)continue;
         // JPEG clients need BGRA; the H.264 path can read back 1.5 instead of 4 bytes per pixel.
         bool planar=s.gpuNv12&&!s.gpuNv12Failed&&s.rtcActive;
         if(planar&&FAILED(phonevideo::convertGpuNv12(ctx.Get(),src.Get(),slot.nv12,&r.processor))){planar=false;s.gpuNv12Failed=true;logger::info("PhoneVR GPU NV12 conversion unavailable; using BGRA readback");}
@@ -1832,13 +1906,14 @@ bool capture(void* ptr,bool right,const std::array<float,4>& pose) noexcept {try
         if(!slot.texture&&FAILED(dev->CreateTexture2D(&staging,nullptr,&slot.texture))){health(HealthEvent::stagingFailed);if(planar)s.gpuNv12Failed=true;continue;}
         ctx->CopyResource(slot.texture.Get(),planar?static_cast<ID3D11Resource*>(slot.nv12.Get()):src.Get());slot.planar=planar;slot.camera=worldsignals::captureCamera(right);slot.pending=true;slot.right=right;slot.rgba=rgba;slot.generation=s.generation;slot.serial=++r.serial;if(depthSubmitted)dr.serial=slot.serial;slot.pose=pose;slot.captured=Clock::now();copied=true;break;}
     if(!copied)health(HealthEvent::ringFull);
-    if(s.pair.empty()||!s.black||Clock::now()-s.pairAt>std::chrono::milliseconds(500))return false;
+    const bool shared=sharedCurrent(s)&&s.black&&Clock::now()-s.pairAt<=std::chrono::milliseconds(500);
+    if(!shared&&(s.pair.empty()||!s.black||Clock::now()-s.pairAt>std::chrono::milliseconds(500)))return false;
     // Clear only the presentation buffer after extracting the eye. Do not change engine resources.
     // Do not retain swap-chain buffers across Present/ResizeBuffers.
     ComPtr<ID3D11RenderTargetView> rtv;if(SUCCEEDED(dev->CreateRenderTargetView(src.Get(),nullptr,&rtv))){const float black[4]={0,0,0,1};ctx->ClearRenderTargetView(rtv.Get(),black);}
     const auto now=Clock::now();
     const bool legacy=descOK&&(sd.SwapEffect==DXGI_SWAP_EFFECT_DISCARD||sd.SwapEffect==DXGI_SWAP_EFFECT_SEQUENTIAL);
-    if(presentationpolicy::suppress(s.sparsePresent,s.independent.load(),now<s.expires,s.black,!s.pair.empty()&&now-s.pairAt<std::chrono::milliseconds(250),copied,legacy,descOK&&sd.Windowed,now-s.lastPresent>=std::chrono::milliseconds(250))){ctx->Flush();return true;}
+    if(presentationpolicy::suppress(s.sparsePresent,s.independent.load(),now<s.expires,s.black,(shared||!s.pair.empty())&&now-s.pairAt<std::chrono::milliseconds(250),copied,legacy,descOK&&sd.Windowed,now-s.lastPresent>=std::chrono::milliseconds(250))){ctx->Flush();return true;}
     s.lastPresent=now;
     return false;
 }catch(...){health(HealthEvent::captureException);return false;} }

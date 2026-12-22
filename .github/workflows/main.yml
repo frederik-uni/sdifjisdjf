@@ -35,9 +35,10 @@ jobs:
           g++ -std=c++20 tests/adaptive_bitrate_test.cpp -o "$tmp/adaptive"
           "$tmp/adaptive"
           g++ -std=c++20 -pthread tests/encoder_worker_test.cpp -o "$tmp/worker"
+          g++ -std=c++20 -pthread tests/bridge_encoder_test.cpp src/BridgeEncoder.cpp -o "$tmp/bridge"
           g++ -std=c++20 tests/scope_exit_test.cpp -o "$tmp/scope"
           g++ -std=c++20 -pthread tests/runtime_health_test.cpp -o "$tmp/health"
-          (cd "$tmp"; ./profile; ./runtime; ./pacer; ./v126; ./v128; ./world; ./limits; ./scope; ./health; ./nv12; ./gpu_nv12; ./gpu_ticket; ./worker)
+          (cd "$tmp"; ./profile; ./runtime; ./pacer; ./v126; ./v128; ./world; ./limits; ./scope; ./health; ./nv12; ./gpu_nv12; ./gpu_ticket; ./worker; ./bridge)
       - name: Benchmark CPU color conversion
         run: |
           g++ -std=c++20 -O3 tests/conversion_benchmark.cpp -o "$RUNNER_TEMP/phonevr-conversion-benchmark"

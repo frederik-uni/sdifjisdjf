@@ -3,6 +3,7 @@
 #include "FramePacer.h"
 #include "GameEventHandler.h"
 #include "Hooks.h"
+#include "firstperson/Install.h"
 #include <detours/detours.h>
 #include <DirectXMath.h>
 #include "EyeProfileRuntime.h"
@@ -522,6 +523,7 @@ namespace plugin {
 
                 patched = true;
             }
+            if (patched) firstperson::install();
         }
     }
 
@@ -577,10 +579,12 @@ namespace plugin {
         }
         worldsignals::install();
         nativephone::start();
+        firstperson::onDataLoaded();
         logger::info("onDataLoaded()");
     }
 
     void GameEventHandler::onNewGame() {
+        firstperson::onGameLoaded();
         logger::info("onNewGame()");
     }
 
@@ -589,6 +593,7 @@ namespace plugin {
     }
 
     void GameEventHandler::onPostLoadGame() {
+        firstperson::onGameLoaded();
         logger::info("onPostLoadGame()");
     }
 

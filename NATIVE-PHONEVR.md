@@ -73,6 +73,9 @@ Create empty files in `Data/SKSE/Plugins` to enable optional paths, then restart
 | `PhoneVR-depth.enable` | Depth effects, occlusion and motion compensation |
 | `PhoneVR-gpu-nv12.enable` | Convert to NV12 on the GPU for H.264; falls back to BGRA |
 | `PhoneVR-hardware-encoder.enable` | Try the Media Foundation encoder first |
+| `PhoneVR-videotoolbox.enable` | CrossOver: encode on the Mac's hardware; needs `videotoolbox_encoder.py` running |
+| `PhoneVR-zero-copy.enable` | Windows, experimental: encode GPU textures without readback; no preview while active |
+| `PhoneVR-first-person.enable` | See your own body in first person; settings in `PhoneVR-first-person.ini` |
 | `PhoneVR-adaptive-bitrate.enable` | Lower bitrate when encoding falls behind |
 
 - **Controllers:** only one controller page can change settings. Press **Take control** on another page to move control there.
@@ -95,3 +98,8 @@ Routes added: `/ws`, `/clock`, `/applied` (both roles) and `/controller-lease` (
 - **Heat image:** simulated from creature type and movement, not temperature.
 
 `/pose` accepts optional `p0`, `p1`, `p2` (right, up, back). Send all three or none, using the same integer mapping as the rotation, in metres.
+
+## v128
+- **First-person body:** create `PhoneVR-first-person.enable` and restart. The log says `First-person body: on`, or why it is off. It stays off if any game code differs from what it expects, or if `ImprovedCameraSE.dll` is installed.
+- **Comfort defaults:** your head is hidden, the camera follows your body rather than the animated head, and killmoves, ragdolls, deaths, feeding and transformations stay in third person. Change these in `PhoneVR-first-person.ini`.
+- **Source and license:** based on [Improved Camera SE NG](https://github.com/ArranzCNL/ImprovedCameraSE-NG) by ArranzCNL, inmundano and contributors, under MPL 2.0. The adapted source is in `src/firstperson`.

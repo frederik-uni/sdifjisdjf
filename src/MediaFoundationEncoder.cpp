@@ -2,6 +2,8 @@
 #include "VideoEncoder.h"
 #include "Nv12.h"
 #include "StreamLimits.h"
+#include <d3d11_4.h>
+#include <dxgi.h>
 #include <wrl/client.h>
 #include <algorithm>
 #include <chrono>
@@ -30,6 +32,29 @@ class MFEncoder final: public VideoEncoder {
  unsigned inputCredits=0;
  EncoderConfig c;
  std::vector<unsigned char> nv12;
+ // Shared-texture mode only: a separate device on the game's adapter.
+ ComPtr<ID3D11Device> device;
+ ComPtr<IMFDXGIDeviceManager> manager;
+ struct Opened {std::uint64_t id;ComPtr<ID3D11Texture2D> texture;};
+ std::vector<Opened> opened;
+ void openDevice(const SharedFrame& frame){
+  ComPtr<IDXGIFactory1> factory;check(CreateDXGIFactory1(IID_PPV_ARGS(&factory)));
+  ComPtr<IDXGIAdapter1> adapter;
+  for(UINT i=0;;++i){
+   check(factory->EnumAdapters1(i,adapter.ReleaseAndGetAddressOf()));DXGI_ADAPTER_DESC1 d{};check(adapter->GetDesc1(&d));
+   if(d.AdapterLuid.LowPart==frame.adapterLow&&d.AdapterLuid.HighPart==frame.adapterHigh)break;
+  }
+  check(D3D11CreateDevice(adapter.Get(),D3D_DRIVER_TYPE_UNKNOWN,nullptr,D3D11_CREATE_DEVICE_VIDEO_SUPPORT|D3D11_CREATE_DEVICE_BGRA_SUPPORT,nullptr,0,D3D11_SDK_VERSION,&device,nullptr,nullptr));
+  ComPtr<ID3D11Multithread> guard;check(device.As(&guard));guard->SetMultithreadProtected(TRUE);
+  UINT token=0;check(MFCreateDXGIDeviceManager(&token,&manager));check(manager->ResetDevice(device.Get(),token));
+ }
+ ID3D11Texture2D* open(const SharedFrame& frame){
+  for(auto& o:opened)if(o.id==frame.id)return o.texture.Get();
+  if(opened.size()>=8)opened.clear();
+  ComPtr<ID3D11Texture2D> texture;check(device->OpenSharedResource(static_cast<HANDLE>(frame.handle),IID_PPV_ARGS(&texture)));
+  D3D11_TEXTURE2D_DESC d{};texture->GetDesc(&d);if(d.Width!=c.width||d.Height!=c.height||d.Format!=DXGI_FORMAT_NV12)throw std::runtime_error("Unexpected shared texture");
+  opened.push_back({frame.id,texture});return opened.back().texture.Get();
+ }
  LONGLONG origin=-1;
  using Clock=std::chrono::steady_clock;
  // The streaming interface associates exactly one output with this call's timestamp.
@@ -51,7 +76,8 @@ class MFEncoder final: public VideoEncoder {
   throw std::runtime_error("Hardware encoder event timed out");
  }
 public:
- explicit MFEncoder(EncoderConfig cfg):c(cfg){
+ explicit MFEncoder(EncoderConfig cfg,const SharedFrame* shared=nullptr):c(cfg){
+  if(shared)openDevice(*shared);
   Candidates list; MFT_REGISTER_TYPE_INFO in{MFMediaType_Video,MFVideoFormat_NV12},out{MFMediaType_Video,MFVideoFormat_H264};
   check(MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER,MFT_ENUM_FLAG_HARDWARE|MFT_ENUM_FLAG_SORTANDFILTER,&in,&out,&list.p,&list.n));
   for(UINT32 i=0;i<list.n;++i){try{
@@ -66,6 +92,10 @@ public:
     }
     // Best effort: some drivers expose this only through ICodecAPI.
     attrs->SetUINT32(MF_LOW_LATENCY,TRUE);
+   }
+   if(manager){
+    UINT32 aware=0;if(!attrs||FAILED(attrs->GetUINT32(MF_SA_D3D11_AWARE,&aware))||!aware)throw std::runtime_error("Encoder cannot read textures");
+    check(t->ProcessMessage(MFT_MESSAGE_SET_D3D_MANAGER,reinterpret_cast<ULONG_PTR>(manager.Get())));
    }
    DWORD inputs=0,outputs=0,inStream=0,outStream=0;
    check(t->GetStreamCount(&inputs,&outputs));
@@ -91,7 +121,7 @@ public:
   transform->ProcessMessage(MFT_MESSAGE_NOTIFY_END_STREAMING,0);
   events.Reset();transform.Reset();activation->ShutdownObject();
  }
- const char* name() const noexcept override {return "Media Foundation hardware";}
+ const char* name() const noexcept override {return manager?"Media Foundation zero-copy":"Media Foundation hardware";}
  // Dynamic mean bitrate is optional; false keeps the current rate.
  bool setBitrate(unsigned kbps) override{
   ComPtr<ICodecAPI> codec;if(!validBitrate(kbps)||FAILED(transform.As(&codec)))return false;
@@ -101,8 +131,22 @@ public:
   c.kbps=kbps;return true;
  }
  EncodeResult encode(const unsigned char* data,std::size_t size,std::int64_t ts,bool key,std::vector<std::byte>& out) override{
-  out.clear();try{if(!i420ToNv12(data,size,c.width,c.height,nv12))return EncodeResult::failed;
-   ComPtr<IMFSample> sample;ComPtr<IMFMediaBuffer> buffer;check(MFCreateSample(&sample));check(MFCreateMemoryBuffer(static_cast<DWORD>(size),&buffer));BYTE* p=nullptr;check(buffer->Lock(&p,nullptr,nullptr));std::copy(nv12.begin(),nv12.end(),p);check(buffer->Unlock());check(buffer->SetCurrentLength(static_cast<DWORD>(size)));check(sample->AddBuffer(buffer.Get()));if(origin<0)origin=ts;check(sample->SetSampleTime((ts-origin)*10000));check(sample->SetSampleDuration(10000000/c.fps));
+  out.clear();try{if(manager||!i420ToNv12(data,size,c.width,c.height,nv12))return EncodeResult::failed;
+   ComPtr<IMFMediaBuffer> buffer;check(MFCreateMemoryBuffer(static_cast<DWORD>(size),&buffer));BYTE* p=nullptr;check(buffer->Lock(&p,nullptr,nullptr));std::copy(nv12.begin(),nv12.end(),p);check(buffer->Unlock());check(buffer->SetCurrentLength(static_cast<DWORD>(size)));
+   return encodeBuffer(buffer.Get(),ts,key,out);
+  }catch(...){out.clear();return EncodeResult::failed;}
+ }
+ EncodeResult encodeShared(const SharedFrame& frame,std::int64_t ts,bool key,std::vector<std::byte>& out) override{
+  out.clear();try{if(!manager)return EncodeResult::failed;
+   ComPtr<IMFMediaBuffer> buffer;check(MFCreateDXGISurfaceBuffer(__uuidof(ID3D11Texture2D),open(frame),0,FALSE,&buffer));
+   ComPtr<IMF2DBuffer> surface;check(buffer.As(&surface));DWORD size=0;check(surface->GetContiguousLength(&size));check(buffer->SetCurrentLength(size));
+   return encodeBuffer(buffer.Get(),ts,key,out);
+  }catch(...){out.clear();return EncodeResult::failed;}
+ }
+private:
+ EncodeResult encodeBuffer(IMFMediaBuffer* buffer,std::int64_t ts,bool key,std::vector<std::byte>& out){
+  out.clear();try{
+   ComPtr<IMFSample> sample;check(MFCreateSample(&sample));check(sample->AddBuffer(buffer));if(origin<0)origin=ts;check(sample->SetSampleTime((ts-origin)*10000));check(sample->SetSampleDuration(10000000/c.fps));
    const auto deadline=Clock::now()+std::chrono::milliseconds(100);
    waitFor(METransformNeedInput,deadline);
    if(key){ComPtr<ICodecAPI> codec;check(transform.As(&codec));VARIANT v{};v.vt=VT_UI4;v.ulVal=1;check(codec->SetValue(&CODECAPI_AVEncVideoForceKeyFrame,&v));}
@@ -111,7 +155,7 @@ public:
    MFT_OUTPUT_STREAM_INFO info{};check(transform->GetOutputStreamInfo(outputId,&info));ComPtr<IMFSample> supplied; if(!(info.dwFlags&(MFT_OUTPUT_STREAM_PROVIDES_SAMPLES|MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES))){check(MFCreateSample(&supplied));ComPtr<IMFMediaBuffer> b;check(MFCreateAlignedMemoryBuffer(info.cbSize,info.cbAlignment?info.cbAlignment-1:0,&b));check(supplied->AddBuffer(b.Get()));}
    MFT_OUTPUT_DATA_BUFFER result{};result.dwStreamID=outputId;result.pSample=supplied.Get();DWORD status=0;auto hr=transform->ProcessOutput(0,1,&result,&status);ComPtr<IMFSample> produced;if(result.pSample==supplied.Get())produced=supplied;else produced.Attach(result.pSample);if(result.pEvents)result.pEvents->Release();if(hr==MF_E_TRANSFORM_NEED_MORE_INPUT)return EncodeResult::failed;check(hr);if(!produced||(result.dwStatus&MFT_OUTPUT_DATA_BUFFER_INCOMPLETE))return EncodeResult::failed;
    LONGLONG actual=0;check(produced->GetSampleTime(&actual));if(actual!=(ts-origin)*10000)return EncodeResult::failed;
-   ComPtr<IMFMediaBuffer> bytes;check(produced->ConvertToContiguousBuffer(&bytes));DWORD len=0;check(bytes->Lock(&p,nullptr,&len));
+   ComPtr<IMFMediaBuffer> bytes;check(produced->ConvertToContiguousBuffer(&bytes));DWORD len=0;BYTE* p=nullptr;check(bytes->Lock(&p,nullptr,&len));
    const bool annexB=len>=4&&p[0]==0&&p[1]==0&&(p[2]==1||(p[2]==0&&p[3]==1));
    try{if(annexB)out.assign(reinterpret_cast<std::byte*>(p),reinterpret_cast<std::byte*>(p)+len);}catch(...){bytes->Unlock();throw;}
    check(bytes->Unlock());return annexB?EncodeResult::produced:EncodeResult::failed;
@@ -120,4 +164,5 @@ public:
 };
 }
 std::unique_ptr<VideoEncoder> createHardwareEncoder(EncoderConfig c){if(!validStream(c.width,c.height,c.kbps,c.fps))throw std::invalid_argument("Invalid encoder configuration");return std::make_unique<MFEncoder>(c);}
+std::unique_ptr<VideoEncoder> createSharedEncoder(EncoderConfig c,const SharedFrame& first){if(!validStream(c.width,c.height,c.kbps,c.fps)||!first.handle)throw std::invalid_argument("Invalid encoder configuration");return std::make_unique<MFEncoder>(c,&first);}
 }

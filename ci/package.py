@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DLL = Path('SKSE/Plugins/AEVRSSE.dll')
 REQUIRED = [DLL, Path('SKSE/Plugins/AEVRSSE.ini'),
             Path('SKSE/CustomConsole/AEVRSSE.yaml'), Path('Scripts/AEVRSSE.pex')]
-PHONE_FILES = ['README.md', 'server.py', 'index.html', 'style.css', 'app.js', 'apply_resolution.py', 'restart_mac.py', 'https.Caddyfile', 'supervise_mac.py', 'start_https.py']
+PHONE_FILES = ['README.md', 'server.py', 'index.html', 'style.css', 'app.js', 'apply_resolution.py', 'restart_mac.py', 'https.Caddyfile', 'supervise_mac.py', 'start_https.py',
+               'videotoolbox_encoder.py', 'videotoolbox_encoder.swift']
 
 
 def verify_dll(path):
