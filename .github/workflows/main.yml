@@ -76,6 +76,9 @@ jobs:
     env:
       VCPKG_ROOT: ${{ github.workspace }}/.ci-vcpkg
       VCPKG_DISABLE_METRICS: '1'
+      # This vcpkg builds ports with CMake 4, which rejects older minimum versions.
+      CMAKE_POLICY_VERSION_MINIMUM: '3.5'
+      VCPKG_KEEP_ENV_VARS: CMAKE_POLICY_VERSION_MINIMUM
     steps:
       - uses: actions/checkout@v6
         with:
@@ -85,7 +88,10 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: microsoft/vcpkg
-          ref: b02e341c927f16d991edbd915d8ea43eac52096c
+          # Build scripts and tool downloads only (tag 2026.10.16). Older checkouts request
+          # MSYS2 packages that no mirror hosts any more. Library versions stay pinned by
+          # the baseline in vcpkg-configuration.json.
+          ref: 9eec002df1cd109f8f104cd966a763daf9751489
           path: .ci-vcpkg
           persist-credentials: false
       - name: Bootstrap vcpkg

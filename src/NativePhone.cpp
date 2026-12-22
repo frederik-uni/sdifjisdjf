@@ -1423,7 +1423,7 @@ void serve(SOCKET c){
     DWORD timeout=1000;setsockopt(c,SOL_SOCKET,SO_RCVTIMEO,reinterpret_cast<const char*>(&timeout),static_cast<int>(sizeof(timeout)));setsockopt(c,SOL_SOCKET,SO_SNDTIMEO,reinterpret_cast<const char*>(&timeout),static_cast<int>(sizeof(timeout)));
     std::string req;char buf[1024];auto deadline=Clock::now()+std::chrono::seconds(2);while(req.find("\r\n\r\n")==req.npos&&req.size()<65536){if(!state().running||Clock::now()>=deadline)return;int n=recv(c,buf,static_cast<int>(sizeof(buf)),0);if(n<=0)return;req.append(buf,static_cast<size_t>(n));}
     if(req.find("\r\n\r\n")==req.npos||req.size()>65536)return;
-    bool post=req.starts_with("POST ");if(!post&&!req.starts_with("GET "))return;size_t offset=post?5:4;auto end=req.find(' ',offset);if(end==req.npos)return;auto target=req.substr(offset,end-offset);auto q=target.find('?');auto path=target.substr(0,q);auto query=q==target.npos?std::string{}:target.substr(q+1);auto& s=state();
+    bool post=req.starts_with("POST ");if(!post&&!req.starts_with("GET "))return;size_t offset=post?5:4;auto end=req.find(' ',offset);if(end==req.npos)return;auto target=req.substr(offset,end-offset);auto mark=target.find('?');auto path=target.substr(0,mark);auto query=mark==target.npos?std::string{}:target.substr(mark+1);auto& s=state();
     using deviceaccess::Role;
     Role access=Role::none;unsigned credentials=0;
     for(size_t p=0;p<query.size();){auto e=query.find('&',p);auto part=query.substr(p,e-p);if(part.starts_with("token=")){++credentials;if(part=="token="+s.token)access=Role::controller;else if(part=="token="+s.headsetToken)access=Role::headset;}if(e==query.npos)break;p=e+1;}
@@ -1497,13 +1497,13 @@ void serve(SOCKET c){
     }
     if(path=="/restart"){
         unsigned w=0,h=0;if(!post||!number(query,"w=",w)||!number(query,"h=",h)||w<64||h<64||w>maxSide||h>maxSide||w%2||h%2){msg(c,"400 Bad Request","Invalid restart dimensions");return;}
-        auto base=std::filesystem::path("Data/SKSE/Plugins");auto arm=base/"PhoneVR-supervisor.arm";auto req=base/"PhoneVR-restart.json";auto tmp=base/"PhoneVR-restart.tmp";
+        auto base=std::filesystem::path("Data/SKSE/Plugins");auto arm=base/"PhoneVR-supervisor.arm";auto request=base/"PhoneVR-restart.json";auto tmp=base/"PhoneVR-restart.tmp";
         HWND window;{std::lock_guard l(s.lock);window=s.window;}DWORD pid=0;
         if(!window||!GetWindowThreadProcessId(window,&pid)||pid!=GetCurrentProcessId()){msg(c,"409 Conflict","Game window unavailable");return;}
         try{std::ifstream in(arm);std::string nonce;in>>nonce;if(nonce.size()!=32||nonce.find_first_not_of("0123456789abcdef")!=std::string::npos){msg(c,"409 Conflict","Mac supervisor not armed");return;}
         {std::ofstream out(tmp);out<<"{\"nonce\":\""<<nonce<<"\",\"schema\":2,\"renderWidth\":"<<w<<",\"renderHeight\":"<<h<<"}";out.close();if(!out)throw std::runtime_error("Restart request write failed");}
-        if(!MoveFileExW(tmp.c_str(),req.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Restart request replacement failed");
-        if(!PostMessageW(window,WM_CLOSE,0,0)){std::filesystem::remove(req);throw std::runtime_error("Close request failed");}msg(c,"200 OK","Restart requested; supervisor waits for game exit");
+        if(!MoveFileExW(tmp.c_str(),request.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))throw std::runtime_error("Restart request replacement failed");
+        if(!PostMessageW(window,WM_CLOSE,0,0)){std::filesystem::remove(request);throw std::runtime_error("Close request failed");}msg(c,"200 OK","Restart requested; supervisor waits for game exit");
         }catch(const std::exception& e){msg(c,"500 Internal Server Error",e.what());}return;
     }
     if(path=="/quit"){

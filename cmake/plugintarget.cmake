@@ -35,6 +35,8 @@ target_link_libraries(${PROJECT_NAME} PRIVATE ${DETOURS_LIBRARY})
 
 if(MSVC)
         target_compile_options(${PROJECT_NAME} PRIVATE /Zi)
+        # getenv, u8path and shared_ptr atomics are intentional; /WX would reject them.
+        target_compile_definitions(${PROJECT_NAME} PRIVATE _CRT_SECURE_NO_WARNINGS _SILENCE_ALL_CXX20_DEPRECATION_WARNINGS)
         target_link_options(${PROJECT_NAME} PRIVATE "$<$<CONFIG:RELEASE>:/DEBUG:FULL;/INCREMENTAL:NO;/OPT:REF,ICF>")
 endif()
 
