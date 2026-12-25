@@ -9,6 +9,7 @@ Added
 - Guided lens calibration on the controller page: spoken steps, test pictures on the headset, answers with the space bar.
 
 Fixes
+- The phone screen stays on over http too, where browsers offer no wake lock.
 - The second eye was never captured, so no stereo frame reached the phone.
 - Skyrim stopped drawing when the controller page had focus. It keeps running while the phone server is on.
 - Skyrim undid **Apply resolution** when it quit. The applied size is now written again on exit.

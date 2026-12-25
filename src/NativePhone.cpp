@@ -772,8 +772,21 @@ if(role==='controller'){
  remoteButton('Enable tracking',()=>el('tracking').click());remoteButton('Recenter',()=>el('recenter').click());
  view.onclick=()=>{};document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){roleBar.style.display='block';}});
 }
-let wakeHandle=null,wakeBusy=false;
-async function maintainWake(){if(role!=='headset'||!headsetArmed||document.hidden||wakeBusy||!navigator.wakeLock||wakeHandle&&!wakeHandle.released)return;wakeBusy=true;try{wakeHandle=await navigator.wakeLock.request('screen');}catch{}finally{wakeBusy=false;}}
+let wakeHandle=null,wakeBusy=false,wakeVideo=null;
+// Browsers only offer the wake lock over https. A playing video keeps the screen on over http too.
+// Chrome ignores a full-size video with opacity 0, so it is nearly transparent instead.
+function wakeByVideo(){
+ if(!wakeVideo){const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=16;let n=0;const paint=()=>{g.fillStyle=n++%2?'#000':'#010101';g.fillRect(0,0,16,16);};paint();setInterval(paint,1000);
+  wakeVideo=document.createElement('video');wakeVideo.muted=true;wakeVideo.playsInline=true;wakeVideo.style.cssText='position:fixed;inset:0;width:100%;height:100%;opacity:.01;z-index:-1;pointer-events:none';wakeVideo.srcObject=c.captureStream();document.body.append(wakeVideo);}
+ return wakeVideo.paused?wakeVideo.play():undefined;
+}
+async function maintainWake(){
+ if(role!=='headset')return;if(!headsetArmed){wakeVideo?.pause();return;}
+ if(document.hidden||wakeBusy||wakeHandle&&!wakeHandle.released)return;wakeBusy=true;
+ try{if(navigator.wakeLock)try{wakeHandle=await navigator.wakeLock.request('screen');wakeVideo?.pause();return;}catch{}
+  await wakeByVideo();
+ }catch{actionStatus.textContent='This browser cannot keep the screen on. Set a longer screen timeout on the phone.';}finally{wakeBusy=false;}
+}
 document.addEventListener('visibilitychange',maintainWake);
 setInterval(maintainWake,2000);
 setInterval(pollRemote,500);
