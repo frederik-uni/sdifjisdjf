@@ -9,6 +9,8 @@ Added
 - Guided lens calibration on the controller page: spoken steps, test pictures on the headset, answers with the space bar.
 
 Fixes
+- Head tracking starts with the headset view on https, and both pages say when it is off.
+- When the game window is cut to fit the screen, the page says so and offers the smaller size instead of asking for another restart.
 - The phone screen stays on over http too, where browsers offer no wake lock.
 - The second eye was never captured, so no stereo frame reached the phone.
 - Skyrim stopped drawing when the controller page had focus. It keeps running while the phone server is on.

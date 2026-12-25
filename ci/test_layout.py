@@ -12,7 +12,7 @@ script = tables + step + '''
 const keys=layoutPages.flatMap(p=>p[3]).flatMap(g=>g[2]).map(i=>i[0]);
 const s=(w,h)=>({actualWidth:w,actualHeight:h}),h=o=>({online:true,armed:true,mode:0,playing:false,pfps:300,latencyMs:60,...o}),want=[850,850];
 const steps=[[null,null],[s(850,850),h(),false],[s(850,850),null,true],[s(850,850),h({armed:false}),true],[s(0,0),h(),true],[s(1470,956),h(),true],[s(1470,956),h(),true,true],
- [s(850,850),h(),true],[s(850,850),h({mode:1}),true],[s(850,850),h({mode:1,playing:true}),true]].map(([a,b,held,saved])=>nextStep(a,b,want,held,saved));
+ [s(850,850),h(),true],[s(850,850),h({mode:1}),true],[s(850,850),h({mode:1,playing:true}),true],[s(850,620),h(),true],[s(850,620),h(),true,true],[s(850,621),h(),true]].map(([a,b,held,saved])=>nextStep(a,b,want,held,saved));
 console.log(JSON.stringify({keys,items:layoutPages.flatMap(p=>p[3]).flatMap(g=>g[2]),steps}));'''
 out = json.loads(subprocess.run(['node', '-e', script], check=True, capture_output=True, text=True).stdout)
 
@@ -31,8 +31,10 @@ assert {'Measure left lens from photo', 'Measure right lens from photo'} <= set(
 for item in out['items']:
     assert item[0].startswith('=') or item[1].strip(), item
 
-assert [s.get('go') for s in out['steps']] == [None, 'control', 'link', None, None, 'size', None, 'start', 'stop', 'stop']
-assert [s['at'] for s in out['steps']] == [0, 0, 0, 1, 2, 2, 2, 3, 3, 4]
+assert [s.get('go') for s in out['steps']] == [None, 'control', 'link', None, None, 'size', None, 'start', 'stop', 'stop', 'crop', 'crop', None]
+assert [s['at'] for s in out['steps']] == [0, 0, 0, 1, 2, 2, 2, 3, 3, 4, 2, 2, 2]
+crop = page[page.index('function cropRegions('):page.index('function make(tag')]
+subprocess.run(['node', '-e', crop + '''require('node:assert/strict').deepEqual(cropRegions([[100,50,1286,1318],[1600,60,900,800]],1286,936),[[100,241,1286,936],[1600,60,900,800]]);'''], check=True)
 # Renaming list entries must not change the values that are saved.
 assert 'const v=o.value;o.value=v;o.textContent=' in page
 print('Layout and next step checks passed')

@@ -883,22 +883,6 @@
       "audit115": "Legacy status retained; not independently verified in native runtime."
     },
     {
-      "id": "115-2",
-      "version": 115,
-      "title": "Foveated rendering",
-      "status": "open",
-      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
-      "audit115": "Legacy status retained; not independently verified in native runtime."
-    },
-    {
-      "id": "115-3",
-      "version": 115,
-      "title": "Variable-rate shading",
-      "status": "open",
-      "validation": "Open: needs engine render-pass hooks that must be developed and checked against a running game.",
-      "audit115": "Legacy status retained; not independently verified in native runtime."
-    },
-    {
       "id": "116-1",
       "version": 116,
       "title": "Simultaneous stereo rendering",

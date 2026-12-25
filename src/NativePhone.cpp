@@ -609,6 +609,8 @@ async function syncShared(){if(sharedBusy)return;sharedBusy=true;try{
  sharedReady=true;roleStatus.textContent=role+' | settings synchronized';
  }catch(e){roleStatus.textContent=role+' | '+e.message;}finally{sharedBusy=false;}}
 // Remote commands are desired state, not a queue of replayable clicks.
+// Head tracking starts with the headset view, unless it was switched off by hand.
+let trackingWanted=true;
 let remoteMode=0, remoteBusy=false, headsetArmed=false, lastRemoteStart=0;
 const localStop=()=>{let wasActive=active;wanted=false;active=false;clearInterval(heartbeat);if(pc)pc.close();pc=null;view.style.display='none';if(wasActive)api('/stop').catch(()=>{});};
 let remoteHead=null,lastRecenter=null;
@@ -768,8 +770,8 @@ if(role==='controller'){
  organizeController();
 }else{
  const keep=new Set([roleBar,el('view'),el('remote')]);for(const node of Array.from(document.body.children)){if(!keep.has(node)&&node.tagName!=='SCRIPT')node.style.display='none';}
- remoteButton('Enable headset',async()=>{headsetArmed=true;maintainWake();try{await document.documentElement.requestFullscreen();}catch{};roleBar.style.display='none';await pollRemote();});
- remoteButton('Enable tracking',()=>el('tracking').click());remoteButton('Recenter',()=>el('recenter').click());
+ remoteButton('Enable headset',async()=>{headsetArmed=true;maintainWake();if(trackingWanted&&!trackingOn&&isSecureContext)el('tracking').click();try{await document.documentElement.requestFullscreen();}catch{};roleBar.style.display='none';await pollRemote();});
+ remoteButton('Enable tracking',()=>{trackingWanted=!trackingOn;el('tracking').click();});remoteButton('Recenter',()=>el('recenter').click());
  view.onclick=()=>{};document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){roleBar.style.display='block';}});
 }
 let wakeHandle=null,wakeBusy=false,wakeVideo=null;
@@ -1696,13 +1698,18 @@ function nextStep(s,h,want,held,saved){
  if(!h.armed)return {at:1,title:'Tap the button on your phone',text:'The phone is connected. Tap "Enter headset view" there and hold it sideways.'};
  if(!s.actualWidth)return {at:2,title:'Load a save in Skyrim',text:'The game has not drawn anything yet.'};
  if(s.actualWidth!==want[0]||s.actualHeight!==want[1]){
+  // One side is right and the other too short: the system shrank the window to fit the screen. Restarting repeats that.
+  if(s.actualWidth<=want[0]&&s.actualHeight<=want[1]&&(s.actualWidth===want[0]||s.actualHeight===want[1])){const usable=s.actualWidth>=64&&s.actualHeight>=64&&s.actualWidth%2===0&&s.actualHeight%2===0;
+   return {at:2,warn:true,title:'The game window does not fit your screen',text:'Your lenses need '+want[0]+' × '+want[1]+', but the window was cut to '+s.actualWidth+' × '+s.actualHeight+'. On a Mac, turn on High Resolution Mode for this bottle in CrossOver, then restart Skyrim.'+(usable?' Or play now with a smaller picture.':''),...(usable?{go:'crop',label:'Use '+s.actualWidth+' × '+s.actualHeight}:{})};}
   if(saved)return {at:2,warn:true,title:'Now restart Skyrim',text:'The new size is saved. Save your game, quit, and start again through SKSE.'};
   return {at:2,warn:true,title:'Skyrim draws the wrong size',text:'It draws '+s.actualWidth+' × '+s.actualHeight+', but your phone setup needs '+want[0]+' × '+want[1]+'. Skyrim has to restart once to change this.',go:'size',label:'Set '+want[0]+' × '+want[1]};
  }
- if(h.mode===1&&h.playing)return {at:4,title:'You are streaming',text:(h.pfps/10).toFixed(0)+' pictures a second'+(h.latencyMs?', '+h.latencyMs+' ms delay':'')+'.',go:'stop',label:'Stop stream'};
+ if(h.mode===1&&h.playing)return {at:4,title:'You are streaming',text:(h.pfps/10).toFixed(0)+' pictures a second'+(h.latencyMs?', '+h.latencyMs+' ms delay':'')+'.'+(h.tracking?'':' Head tracking is off. It needs the https link on the phone.'),go:'stop',label:'Stop stream'};
  if(h.mode===1)return {at:3,title:'Starting the stream',text:'This takes a few seconds. If nothing happens, make sure Skyrim is not paused in a menu.',go:'stop',label:'Cancel'};
  return {at:3,title:'Ready to play',text:'Phone and game are set up. Put the phone in the headset after you start.',go:'start',label:'Start stream'};
 }
+// Regions cut to the size the game really draws, around the same lens centers. r: x, y, width, height per eye.
+function cropRegions(r,w,h){return r.map(([x,y,rw,rh])=>{const nw=Math.min(rw,w),nh=Math.min(rh,h);return [x+Math.floor((rw-nw)/2),y+Math.floor((rh-nh)/2),nw,nh];});}
 function make(tag,props,...children){const n=Object.assign(document.createElement(tag),props);n.append(...children);return n;}
 function toaster(){let timer;const box=make('div',{id:'toast',hidden:true});box.setAttribute('role','status');document.body.append(box);return text=>{if(!text)return;box.textContent=text;box.hidden=false;clearTimeout(timer);timer=setTimeout(()=>{box.hidden=true;},7000);};}
 function buildController(){
@@ -1747,6 +1754,7 @@ function buildController(){
  let saved='',game=null,current={};
  const actions={control:()=>press('Take control'),start:()=>press('Start headset'),stop:()=>press('Stop headset'),
   size:async()=>{await applyRes.onclick();if(/saved/i.test(el('status').textContent))saved=values().slice(0,2).join();refresh();},
+  crop:()=>{backupSettings();const ids=[['leftX','leftY','lw','lh'],['rightX','rightY','rw','rh']],w=game.actualWidth,h=game.actualHeight;cropRegions(ids.map(e=>e.map(id=>Number(el(id).value))),w,h).forEach((r,e)=>r.forEach((v,i)=>{el(ids[e][i]).value=v;}));el('width').value=w;el('height').value=h;document.dispatchEvent(new Event('change'));pending=true;refresh();},
   link:async()=>{try{const r=await api('/pair-link');if(!r.ok)throw Error(await r.text());const u=new URL(location.origin+'/');u.searchParams.set('token',(await r.text()).trim());const local=/^(localhost|127\.)/.test(location.hostname);link.textContent=u.href;link.hidden=false;if(local)toast('Replace "'+location.hostname+'" in the link with the Wi-Fi address of this computer.');}catch(e){toast(explainFailure(e));}}};
  lenses.onclick=()=>press('Guided calibration');
  act.onclick=primary.onclick=()=>actions[current.go]?.();
@@ -1765,7 +1773,7 @@ function buildController(){
 function buildHeadset(){
  const buttons=new Map(Array.from(remotePanel.querySelectorAll('button'),b=>[b.textContent,b])),named=(old,text)=>{const b=buttons.get(old);b.textContent=text;return b;};
  const enter=named('Enable headset','Enter headset view');enter.className='main';
- const tracking=make('details',{},make('summary',{textContent:'Head tracking'}),make('p',{className:'note',textContent:isSecureContext?'Turn it on, then look straight ahead and recenter.':'Your browser only allows this on the https address.'}),
+ const tracking=make('details',{open:!isSecureContext},make('summary',{textContent:'Head tracking'}),make('p',{className:'note',textContent:isSecureContext?'Starts with the headset view. Look straight ahead, then recenter.':'Off: your browser only allows this on the https address.'}),
   named('Enable tracking','Turn on or off'),named('Recenter','Recenter'),named('Calibrate tracking axes','Fix wrong direction'),named('Reset tracking axes','Reset direction'),named('Start or stop position tracking (WebXR)','Track position (WebXR)'),el('trackingStatus'));
  const steps=make('ol',{},...['Turn the phone sideways.','Tap the button below.','Press "Start stream" on the computer.'].map(textContent=>make('li',{textContent})));
  const screen=make('div',{id:'hs'},make('h1',{textContent:'Your phone is the headset'}),steps,enter,tracking,actionStatus,connectionStatus);

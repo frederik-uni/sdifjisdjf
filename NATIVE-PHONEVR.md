@@ -49,7 +49,7 @@ GPU event barriers now submit the event before flushing and poll only the pendin
 
 WebGL independent eye refresh rates now retain the previous eye region via a framebuffer blit when its configured interval has not elapsed. The other eye can update normally. Delay still uses the CPU fallback. Motion history compares consecutive uploaded source frames, not necessarily consecutive displayed eye frames. GPU execution has not been validated.
 
-Optional HTTPS: install Caddy on the Mac, edit PhoneVR/https.Caddyfile to use the actual LAN hostname or IP, then run `caddy run --config https.Caddyfile --adapter caddyfile` from PhoneVR. Install and explicitly trust the Caddy local CA on the phone (only your own CA). Open the HTTPS address with the existing token query. Keep this on a trusted LAN; do not expose port 8766 to the internet. This is a reverse proxy, not integrated TLS; WebRTC connectivity still requires reachable ICE candidates. No automatic certificate installation is performed.
+HTTPS (needed for head tracking): with Skyrim running, run `/usr/bin/python3 PhoneVR/start_https.py` on the Mac and leave it open. On the phone, open your normal headset link with `https://` and port `8443` instead of `http://` and `8766`, and accept the certificate warning once. Use it only on a trusted LAN.
 
 Open: GPU delay, directional motion/velocity/acceleration, automatic restart and post-shutdown persistence, in-game items, remaining diagnostics and profile work. Windows and physical browser validation remain open.
 # v18

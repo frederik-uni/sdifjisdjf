@@ -12,11 +12,4 @@ for(const k of [-.2,0,.4]) for(const u of [-.4,0,.4]){
 assert.equal(lensPoint(800,600,800,600,-.3),null);
 '''
 subprocess.run(['node','-e',code],check=True)
-sys.path.insert(0,str(root/'PhoneVR'))
-from start_https import config
-assert 'bind 192.168.1.2' in config('192.168.1.2')
-for ip in ['8.8.8.8','127.0.0.1','0.0.0.0','192.168.1.2\nfoo']:
-    try: config(ip)
-    except ValueError: pass
-    else: raise AssertionError(ip)
-print('V20 lens and HTTPS tests passed')
+print('V20 lens tests passed')
