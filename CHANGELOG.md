@@ -5,6 +5,9 @@ For current work, use [BACKLOG.json](BACKLOG.json); for verification status, see
 [Version notes](#version-notes) · [Historical roadmap](#historical-roadmap) · [Former README release guide](#former-readme-release-guide)
 
 ## v128
+Added
+- Guided lens calibration on the controller page: spoken steps, test pictures on the headset, answers with the space bar.
+
 Fixes
 - The second eye was never captured, so no stereo frame reached the phone.
 - Skyrim stopped drawing when the controller page had focus. It keeps running while the phone server is on.

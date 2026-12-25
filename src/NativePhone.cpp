@@ -159,6 +159,7 @@ details.more{margin-top:26px;border-top:2px solid var(--line)}details.more>summa
 #tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}#tiles button{text-align:start;padding:14px;height:100%;display:flex;flex-direction:column}#tiles small{display:block;color:var(--soft);line-height:1.35}#tiles button[aria-pressed=true]{border:2px solid var(--main);padding:13px;background:var(--side)}
 #previewImage{border-radius:14px}#depthCanvas{position:static!important}#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(640px,calc(100vw - 32px));padding:12px 18px;border-radius:12px;background:var(--ink);color:var(--bg);z-index:5;overflow-wrap:anywhere}
 #hs{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:620px;margin:auto;padding:24px max(20px,env(safe-area-inset-left))}#hs h1{margin:0}#hs p{margin:0;color:var(--soft)}#hs ol{margin:0;padding-left:1.3em}#hs button.main{min-height:64px;font-size:20px}#hs details button{margin:0 8px 8px 0}#hs summary{cursor:pointer;padding:10px 0;font-weight:600}
+#guide{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--bg);display:flex;flex-direction:column;justify-content:safe center;gap:20px;padding:32px max(24px,calc(50vw - 400px));font-size:20px;outline:none}#guide h1{font-size:clamp(34px,6vw,58px);margin:0}#guide p{margin:0;max-width:60ch}#guide .keys{font-weight:650}#guide .track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}#guide .track i{display:block;height:100%;width:0;background:var(--main)}#guide .choices,#guide .foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px}#guide .foot{font-size:17px}#guide .foot button{margin-inline-start:auto}#next button+button{margin-inline-start:10px}
 @media(max-width:760px){#app{display:block}#app nav{position:static;height:auto;flex-direction:row;padding:10px}#app nav b{display:none}#app nav button{white-space:nowrap}#steps{grid-template-columns:1fr 1fr}.row>.txt{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 //)HTML",R"HTML(
@@ -727,7 +728,7 @@ async function pollRemote(){if(remoteBusy)return;remoteBusy=true;try{
  if(j.mode!==remoteMode){remoteMode=j.mode;recoveryAttempts=0;if(remoteMode!==1){localStop();}else wanted=false;}
  
  if(remoteMode!==1&&active){localStop();}
- if(remoteMode===2){cal.onclick();}else if(remoteMode===1&&!active&&!busy&&(!wanted||el('reconnect').checked)&&performance.now()-lastRemoteStart>=recoveryDelay(recoveryAttempts)){lastRemoteStart=performance.now();recoveryAttempts++;go.onclick();}else if(remoteMode===0&&!active){view.style.display='none';}
+ if(remoteMode===2){if(!guideScene)cal.onclick();}else if(remoteMode===1&&!active&&!busy&&(!wanted||el('reconnect').checked)&&performance.now()-lastRemoteStart>=recoveryDelay(recoveryAttempts)){lastRemoteStart=performance.now();recoveryAttempts++;go.onclick();}else if(remoteMode===0&&!active){view.style.display='none';}
  }catch(e){connectionStatus.textContent=explainFailure(e);}finally{remoteBusy=false;if(role==='headset')showWaiting();}}
 if(role==='controller'){
  document.body.classList.add('controller');
@@ -1484,6 +1485,125 @@ function lensGrid(a){
  return lensGridCanvas;
 }
 syncShared();setInterval(syncShared,350);
+//)HTML",R"HTML(
+// ---- Guided calibration: the controller asks, the phone shows test pictures, the space bar answers ----
+// edges: per eye [left, top, right, bottom] that eye can see, in phone pixels. shift: pictures outwards, and left up / right down.
+function guideLayout(W,H,edges,shift){
+ const out={};
+ for(let e=0;e<2;e++){
+  const [l,t,r,b]=edges[e],side=e?1:-1,low=e*W/2,high=(e+1)*W/2,cx=(l+r)/2+side*shift[0],cy=(t+b)/2+side*shift[1];
+  // Shrink around the lens center instead of sliding away from it.
+  const w=Math.floor(Math.min((r-l)/2,cx-low,high-cx,1024))*2,h=Math.floor(Math.min((b-t)/2,cy,H-cy,1024))*2;
+  if(!(w>=64&&h>=64))throw Error('The measured area is too small. Please repeat the edges.');
+  out[e?'rightX':'leftX']=Math.max(0,Math.floor(cx-w/2));out[e?'rightY':'leftY']=Math.max(0,Math.floor(cy-h/2));out[e?'rw':'lw']=w;out[e?'rh':'lh']=h;
+ }
+ out.width=Math.max(out.lw,out.rw);out.height=Math.max(out.lh,out.rh);return out;
+}
+function guideLine(s,ms){const d=Math.sign(s.to-s.from)||1,p=s.from+d*s.speed*Math.max(0,ms)/1000;return (s.to-p)*d<=0?s.to:p;}
+function guideDraw(c,s,ms,W,H){
+ const eye=(e,draw)=>{c.save();c.beginPath();c.rect(e*W/2,0,W/2,H);c.clip();draw();c.restore();};
+ const path=(points,width,color)=>{c.strokeStyle=color;c.lineWidth=width;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();};
+ const text=(t,x,y,size)=>{c.fillStyle='#fff';c.font='600 '+size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';t.split('\n').forEach((l,i,a)=>c.fillText(l,x,y+(i-(a.length-1)/2)*size*1.35));};
+ c.fillStyle='#000';c.fillRect(0,0,W,H);
+ if(s.kind==='text'||s.kind==='line')eye(s.eye,()=>{
+  if(s.kind==='line'){const p=guideLine(s,ms);path(s.edge%2?[[0,p],[W,p]]:[[p,0],[p,H]],6,'#fff');}
+  text(s.text,(s.eye+.5)*W/2,H/2,Math.round(H/42));});
+ else for(let e=0;e<2;e++)eye(e,()=>{const [x,y,w,h]=s.regions[e];
+  if(s.kind==='align'){const cx=x+w/2,cy=y+h/2,R=Math.min(w,h)*.2,ring=[];for(let i=0;i<=64;i++)ring.push([cx+R*Math.cos(i/32*Math.PI),cy+R*Math.sin(i/32*Math.PI)]);
+   path(ring,5,'#fff');path(e?[[cx+8,cy],[cx+R*.8,cy]]:[[cx-R*.8,cy],[cx-8,cy]],5,e?'#6cf':'#fc6');text(s.text,cx,cy+R*1.35,Math.round(H/50));return;}
+  // The same correction as the game image.
+  for(let i=0;i<=8;i++)for(const flip of [0,1]){const line=[];for(let j=0;j<=40;j++){const p=flip?lensPoint(j/40*w,i/8*h,w,h,s.k):lensPoint(i/8*w,j/40*h,w,h,s.k);if(p&&p[0]>=-1&&p[1]>=-1&&p[0]<=w+1&&p[1]<=h+1)line.push([x+p[0],y+p[1]]);}if(line.length>1)path(line,3,i===4?'#fff':'#bbb');}});
+}
+let guideScene=null,guideAt=0,guideBusy=false;
+function guideFrame(n){
+ if(!guideScene||guideScene.n!==n||remoteMode!==2)return;
+ const W=Math.round(innerWidth*devicePixelRatio),H=Math.round(innerHeight*devicePixelRatio);if(view.width!==W||view.height!==H){view.width=W;view.height=H;}
+ view.style.display='block';guideDraw(view.getContext('2d'),guideScene,performance.now()-guideAt,W,H);
+ if(guideScene.kind==='line')requestAnimationFrame(()=>guideFrame(n));
+}
+async function pollGuide(){
+ if(remoteMode!==2||!headsetArmed){guideScene=null;return;}
+ if(guideBusy)return;guideBusy=true;
+ try{const r=await api('/calibration');if(!r.ok)return;const hex=await r.text(),s=hex?decodeShared(hex):null;
+  if(!s)guideScene=null;else if(s.n!==guideScene?.n){guideScene=s;guideAt=performance.now();guideFrame(s.n);}else if(s.kind!=='line')guideFrame(s.n);
+ }catch{}finally{guideBusy=false;}
+}
+if(role==='headset')setInterval(pollGuide,100);
+//)HTML",R"HTML(
+let guideOpen=false;
+async function runGuide(){
+ if(guideOpen)return;
+ if(!remoteHead?.online)throw Error('Connect your phone first. The link is on the Play page.');
+ guideOpen=true;const wait=ms=>new Promise(r=>setTimeout(r,ms)),EYES=['left','right'],SIDES=['left','top','right','bottom'],WAYS=['left','up','right','down'];
+ const fill=make('i'),title=make('h1'),info=make('p'),hint=make('p',{className:'note'}),keys=make('p',{className:'keys'}),choices=make('div',{className:'choices'}),voice=make('input',{type:'checkbox',checked:true,id:'guideVoice'}),stop=make('button',{type:'button',textContent:'Stop calibration'});
+ const box=make('div',{id:'guide',tabIndex:-1},make('div',{className:'track'},fill),title,info,hint,keys,choices,make('div',{className:'foot'},voice,make('label',{htmlFor:'guideVoice',textContent:'Speak the instructions'}),stop));
+ box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Lens calibration');title.setAttribute('aria-live','polite');document.body.append(box);box.focus();voice.onchange=()=>box.focus();
+ let onKey=null,stopped=false,size=null,scene=null,serial=Date.now();stop.onclick=()=>{stopped=true;};
+ const codes={' ':'space',Enter:'space',Backspace:'back',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};
+ const keydown=e=>{if(e.key==='Escape'){stopped=true;return;}const k=codes[e.key];if(!k)return;if(onKey&&e.target!==stop){e.preventDefault();if(e.repeat&&(k==='space'||k==='back'))return;const f=onKey;onKey=null;f(k);}else if(!box.contains(e.target))e.preventDefault();};
+ document.addEventListener('keydown',keydown,true);
+ const show=(a,b='',k='',c='')=>{title.textContent=a;info.textContent=b;keys.textContent=k;hint.textContent=c;choices.replaceChildren();};
+ const speak=text=>{if(!voice.checked||!window.speechSynthesis)return Promise.resolve();speechSynthesis.cancel();return new Promise(r=>{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.onend=u.onerror=r;speechSynthesis.speak(u);setTimeout(r,1500+text.length*90);});};
+ const post=()=>remotePost('/calibration','&data='+(scene?encodeShared(scene):''));
+ // The phone starts moving a line slightly late. Measuring outwards and inwards cancels that, and reaction time.
+ const send=async s=>{scene={...s,n:++serial};await post();return performance.now();};
+ // The mod forgets the picture after a few seconds, so a closed page cannot leave the phone stuck.
+ const renew=setInterval(()=>{if(scene)post().catch(()=>{});},2000);
+ const phoneOK=()=>remoteHead?.online&&remoteHead.armed&&remoteHead.w>remoteHead.h&&(!size||(remoteHead.w===size[0]&&remoteHead.h===size[1]));
+ const check=()=>{if(stopped)throw Error('stopped');if(!phoneOK())throw Error('phone');};
+ const key=async()=>{const p=new Promise(r=>onKey=r);for(;;){const k=await Promise.race([p,wait(200)]);if(k)return k;check();}};
+ const choose=(...labels)=>new Promise((yes,no)=>{const timer=setInterval(()=>{if(stopped){clearInterval(timer);no(Error('stopped'));}},100);choices.replaceChildren(...labels.map((l,i)=>{const b=make('button',{type:'button',textContent:l,className:i?'':'main'});b.onclick=()=>{clearInterval(timer);yes(i);};return b;}));});
+ const move=async s=>{const start=await send({...s,kind:'line',speed:110}),p=new Promise(r=>onKey=r);let end=0;
+  for(;;){check();const k=await Promise.race([p,wait(20)]),now=performance.now(),pos=guideLine({...s,speed:110},now-start);if(k==='space')return {pos};if(k==='back')return {back:true};if(k)return move({...s,from:pos});
+   if(pos===s.to){end=end||now;if(now-end>s.hold){onKey=null;return {pos,end:true};}}}};
+ const edge=async(e,side,first)=>{
+  const [W,H]=size,sign=side<2?-1:1,middle=side%2?H/2:(e+.5)*W/2,limit=side%2?(sign<0?3:H-3):(sign<0?e*W/2+3:(e+1)*W/2-3),room=Math.abs(limit-middle);
+  for(;;){
+   show('Press space when the line disappears','Keep looking straight ahead. The line moves '+WAYS[side]+'.','Space: it is gone · Backspace: go back one','Testing the '+SIDES[side]+' edge of your '+EYES[e]+' eye. If you still see the line when it stops, just wait.');
+   await send({kind:'text',eye:e,text:'Look here'});await speak(first?'A white line moves '+WAYS[side]+'. Keep looking straight ahead. Press space when it disappears. If it never disappears, just wait.':WAYS[side]+'. Press when it disappears.');
+   const out=await move({eye:e,edge:side,from:middle+sign*room*.3,to:limit,hold:2500,text:'SPACE when it\ndisappears'});if(out.back)return null;if(out.end)return limit;
+   show('Press space when the line comes back','Keep looking straight ahead.','Space: I see it · Backspace: go back one');await send({kind:'text',eye:e,text:'Wait…'});await speak('Now press when it comes back.');await wait(400+Math.random()*900);
+   const back=await move({eye:e,edge:side,from:sign<0?Math.max(limit,out.pos-200):Math.min(limit,out.pos+200),to:middle+sign*room*.1,hold:0,text:'SPACE when\nyou see it'});if(back.back)return null;
+   if(!back.end&&Math.abs(back.pos-out.pos)<room*.3)return (back.pos+out.pos)/2;
+   show('Let’s try that edge again','The two answers did not match.');await speak('Those two answers did not match. Let us try that edge again.');
+  }};
+ const regions=r=>[[r.leftX,r.leftY,r.lw,r.lh],[r.rightX,r.rightY,r.rw,r.rh]];
+ const edges=[[],[]];let at=0,eyeShown=-1,shift=[0,0],k=0,result=null;
+ const steps=async()=>{
+  while(at<10){
+   check();fill.style.width=at*10+'%';
+   if(at<8){const e=at>>2;
+    if(eyeShown!==e){show('Close your '+EYES[1-e]+' eye','Look at the text with your '+EYES[e]+' eye, then press space.','Space: ready');await send({kind:'text',eye:e,text:EYES[e].toUpperCase()+' EYE\nClose the other one,\nthen press SPACE'});speak('Close your '+EYES[1-e]+' eye. Look at the text with your '+EYES[e]+' eye, then press space.');while(await key()!=='space');eyeShown=e;}
+    const v=await edge(e,at%4,at%4===0);if(v===null)at=Math.max(0,at-1);else{edges[e][at%4]=v;at++;}continue;}
+   result=guideLayout(...size,edges,shift);
+   if(at===8){show('Open both eyes','You should see one circle, not two, and both lines at the same height.','← →: until there is one circle · ↑ ↓: until the lines are level · Space: looks right');
+    speak('Open both eyes. You should see one circle, not two. Use the left and right arrow keys until there is one circle, and up and down until the two lines are level. Then press space.');
+    for(;;){await send({kind:'align',regions:regions(result),text:'arrows, then SPACE'});const a=await key();if(a==='space'){at=9;break;}if(a==='back'){at=7;eyeShown=-1;break;}
+     const next=[shift[0]+(a==='right'?4:a==='left'?-4:0),shift[1]+(a==='down'?2:a==='up'?-2:0)];try{result=guideLayout(...size,edges,next);shift=next;}catch{}}continue;}
+   speak('Last step. Look at the grid. Press the up or down arrow until the lines look straight, not curved. Then press space.');
+   for(;;){show('Make the lines straight','Press ↑ if the lines curve towards the middle, ↓ if they bulge outwards.','↑ ↓: change · Space: looks straight · Backspace: go back one','Correction: '+k.toFixed(2));await send({kind:'grid',regions:regions(result),k});
+    const a=await key();if(a==='space'){at=10;break;}if(a==='back'){at=8;break;}if(a==='up'||a==='down')k=Math.round(Math.max(-.3,Math.min(.5,k+(a==='up'?.02:-.02)))*100)/100;}
+  }};
+ try{
+  show('Calibrate your lenses','You wear the headset and answer with the keyboard. The instructions are spoken, because you cannot see this screen. It takes about three minutes.','Space: answer · Backspace: go back one','Turn your sound on and set the phone’s screen timeout to at least 5 minutes.');await choose('Start');box.focus();
+  await setRemoteMode(2);
+  while(at<10){
+   if(!phoneOK()){scene=null;show('Check your phone','Tap “Enter headset view” on the phone and hold it sideways.','','Your answers so far are kept.');speak('Please check your phone.');
+    while(!phoneOK()){if(stopped)throw Error('stopped');if(size&&remoteHead?.online&&remoteHead.armed&&remoteHead.w>remoteHead.h){size=null;at=0;}await wait(200);}}
+   if(!size)size=[remoteHead.w,remoteHead.h];eyeShown=-1;
+   try{await steps();}catch(e){onKey=null;if(e.message==='stopped')throw e;if(e.message==='phone')continue;show('That did not work',explainFailure(e));speak('That did not work. Please look at the computer.');if(await choose('Measure again','Try to continue')===0){at=0;shift=[0,0];}box.focus();}
+  }
+  fill.style.width='100%';await send({kind:'text',eye:0,text:'Done'});speak('Done. You can take the headset off.');
+  show('Done. Take the headset off.','Left picture '+result.lw+' × '+result.lh+', right picture '+result.rw+' × '+result.rh+', lens correction '+k.toFixed(2)+'.','','Your previous lens settings are backed up.');
+  if(await choose('Save lens setup','Discard')===0)for(;;)try{
+   backupSettings();for(const [id,v] of Object.entries(result))el(id).value=v;el('distortion').value=k;el('independentOptics').checked=false;el('lensGrid').checked=false;updateControls();document.dispatchEvent(new Event('change'));
+   await setRemoteMode(0);actionStatus.textContent='Lens setup saved. Each eye needs '+result.width+' × '+result.height+'.';el('page-play')&&document.querySelector('[data-page=play]').click();break;
+  }catch(e){show('Could not save',explainFailure(e));await choose('Try again');}
+ }catch(e){if(e.message!=='stopped')throw e;}
+ finally{clearInterval(renew);scene=null;document.removeEventListener('keydown',keydown,true);window.speechSynthesis?.cancel();box.remove();guideOpen=false;post().catch(()=>{});if(remoteHead?.mode===2)remotePost('/remote-mode','&mode=0').catch(()=>{});}
+}
+if(role==='controller')remoteButton('Guided calibration',runGuide);
+//)HTML",R"HTML(
 // ---- Layout: every control gets a named place, a plain title and one sentence of help ----
 // Item: [control id or old button text, title, help, unit]. 'a|b' is a left and right eye pair; '=id' moves a text or picture as it is.
 const layoutPages=[
@@ -1493,8 +1613,9 @@ const layoutPages=[
    ['controllerPreview','Show the picture here','Refreshes once a second, so you can check what the phone gets.'],['=previewStatus'],['=previewImage'],
    ['black','Black out the game window','Skyrim shows black on the Mac while the phone is streaming.'],
    ['quitGame','Quit Skyrim','Asks the game to close. Save first.','Quit']]]]],
- ['lenses','Phone & lenses','Line the two pictures up with your headset lenses. Start with "Fit to my phone".',[
+ ['lenses','Phone & lenses','Line the two pictures up with your headset lenses. Start with "Calibrate".',[
   ['Quick setup','',[
+   ['Guided calibration','Calibrate with the headset on','Put the headset on and answer spoken questions with the space bar. About three minutes.','Calibrate'],
    ['Estimate lens layout from headset','Fit to my phone','Works out picture sizes from the connected phone. Hold it sideways first.','Fit'],
    ['Show calibration','Show the alignment grid','Puts a grid on the phone so you can check the position through the lenses.','Show'],
    ['Center headset lenses','Center both pictures','Centers each picture in its half of the screen.','Center']]],
@@ -1604,7 +1725,7 @@ function buildController(){
   for(const [name,help,items,more] of groups){const box=more?make('details',{className:'more'},make('summary',{textContent:name})):make('div',{},make('h2',{textContent:name}));if(help)box.append(make('p',{className:'intro',textContent:help}));box.append(...items.map(row));section.append(box);}
   sections[id]=section;main.append(section);const b=make('button',{type:'button',textContent:title});b.onclick=()=>show(id);b.dataset.page=id;nav.append(b);}
  const show=id=>{if(!sections[id])id='play';for(const [k,s] of Object.entries(sections))s.hidden=k!==id;for(const b of nav.querySelectorAll('button'))b.toggleAttribute('aria-current',b.dataset.page===id);try{sessionStorage.setItem('phonevr-page',id);}catch{}scrollTo(0,0);if(ready)refresh();};let ready=false;
- const headline=make('h1'),detail=make('p'),link=make('code',{id:'link',hidden:true}),act=make('button',{type:'button',className:'main'}),next=make('div',{id:'next'},headline,detail,link,act),steps=make('ol',{id:'steps'});next.setAttribute('aria-live','polite');
+ const headline=make('h1'),detail=make('p'),link=make('code',{id:'link',hidden:true}),act=make('button',{type:'button',className:'main'}),lenses=make('button',{type:'button',textContent:'Calibrate lenses',hidden:true}),next=make('div',{id:'next'},headline,detail,link,act,lenses),steps=make('ol',{id:'steps'});next.setAttribute('aria-live','polite');
  for(const name of ['Connect phone','Enter headset view','Match picture size','Start stream'])steps.append(make('li',{},name,make('small')));
  sections.play.prepend(next,steps);
  // Whatever is left belongs to the old page; keep it for the code that reads it.
@@ -1614,10 +1735,11 @@ function buildController(){
  const actions={control:()=>press('Take control'),start:()=>press('Start headset'),stop:()=>press('Stop headset'),
   size:async()=>{await applyRes.onclick();if(/saved/i.test(el('status').textContent))saved=values().slice(0,2).join();refresh();},
   link:async()=>{try{const r=await api('/pair-link');if(!r.ok)throw Error(await r.text());const u=new URL(location.origin+'/');u.searchParams.set('token',(await r.text()).trim());const local=/^(localhost|127\.)/.test(location.hostname);link.textContent=u.href;link.hidden=false;if(local)toast('Replace "'+location.hostname+'" in the link with the Wi-Fi address of this computer.');}catch(e){toast(explainFailure(e));}}};
+ lenses.onclick=()=>press('Guided calibration');
  act.onclick=primary.onclick=()=>actions[current.go]?.();
  const refresh=()=>{
   current=nextStep(game,remoteHead,values(),leaseHeld,saved===values().slice(0,2).join());
-  headline.textContent=current.title;detail.textContent=current.text;next.classList.toggle('warn',!!current.warn);act.hidden=!current.go;act.textContent=current.label||'';if(current.go!=='link')link.hidden=true;
+  headline.textContent=current.title;detail.textContent=current.text;next.classList.toggle('warn',!!current.warn);lenses.hidden=!(leaseHeld&&remoteHead?.online&&remoteHead.armed&&!remoteHead.playing);act.hidden=!current.go;act.textContent=current.label||'';if(current.go!=='link')link.hidden=true;
   Array.from(steps.children).forEach((n,i)=>{n.className=i<current.at?'ok':i===current.at?'now':'';n.lastChild.textContent=i<current.at?'Done':i===current.at?'Do this now':'Later';});
   state.textContent=current.title;bar.hidden=!sections.play.hidden;primary.hidden=!current.go;primary.textContent=current.label||'';
   for(const [slider,node] of sliders)if(document.activeElement!==slider&&slider.value!==node.value)slider.value=node.value;
@@ -1845,6 +1967,16 @@ void serve(SOCKET c){
         bool online=Clock::now()-headSeen<std::chrono::seconds(4);
         auto body=std::format("{{\"mode\":{},\"recenter\":{},\"online\":{},\"w\":{},\"h\":{},\"armed\":{},\"playing\":{},\"tracking\":{},\"pfps\":{},\"pgaps\":{},\"ack\":{},\"transport\":{},\"battery\":{},\"latencyMs\":{},\"pressure\":{}}}",remoteMode.load(),recenterSerial.load(),online?"true":"false",headW,headH,online&&headArmed?"true":"false",online&&headPlaying?"true":"false",online&&headTracking?"true":"false",online?headFps:0,online?headGaps:0,online?headAck:0,online?headTransport:0,online?headBattery:0,online?headLatency:0,online?headPressure:0);
         reply(c,"200 OK","application/json",body.data(),body.size());return;
+    }
+    if(path=="/calibration"){
+        // Only the HTTP worker runs this. The controller renews the picture while it is calibrating.
+        static std::string scene;static Clock::time_point until{};
+        if(post){
+            const auto pos=query.find("&data=");if(pos==query.npos){msg(c,"400 Bad Request","Missing calibration picture");return;}
+            auto hex=query.substr(pos+6);if(hex.size()>4000||hex.size()%2||hex.find_first_not_of("0123456789abcdef")!=hex.npos){msg(c,"400 Bad Request","Invalid calibration picture");return;}
+            scene=std::move(hex);until=Clock::now()+std::chrono::seconds(6);msg(c,"200 OK","OK");return;
+        }
+        msg(c,"200 OK",Clock::now()<until?scene:std::string{});return;
     }
     if(path=="/shared-backup"){
         auto file=std::filesystem::path("Data/SKSE/Plugins/PhoneVR-shared.hex.bak");

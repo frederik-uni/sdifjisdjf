@@ -101,6 +101,7 @@ Routes added: `/ws`, `/clock`, `/applied` (both roles) and `/controller-lease` (
 
 ## v128
 - **Controller page:** follow the box at the top of **Play**. It goes from connecting the phone to starting the stream. Older sections of this file use the previous button names; lens setup is under **Phone & lenses**, checks and reports are under **Help & tests**.
+- **Guided calibration:** press **Calibrate lenses** on **Play** or **Calibrate** under **Phone & lenses**. Wear the headset, listen to the instructions and answer with the space bar.
 - **First-person body:** create `PhoneVR-first-person.enable` and restart. The log says `First-person body: on`, or why it is off. It stays off if any game code differs from what it expects, or if `ImprovedCameraSE.dll` is installed.
 - **Comfort defaults:** your head is hidden, the camera follows your body rather than the animated head, and killmoves, ragdolls, deaths, feeding and transformations stay in third person. Change these in `PhoneVR-first-person.ini`.
 - **Source and license:** based on [Improved Camera SE NG](https://github.com/ArranzCNL/ImprovedCameraSE-NG) by ArranzCNL, inmundano and contributors, under MPL 2.0. The adapted source is in `src/firstperson`.
